@@ -10,7 +10,7 @@ export const useSettingStore = defineStore("Setting", () => {
   const { locale } = useI18n()
   const setting = useLocalStorage<iSetting>("setting", {
     language: "en-US",
-    theme: "light",
+    theme: "system",
     openInNewWindow: true,
     rememberScrollPosition: false,
     openCardsInGroup: false,
@@ -18,6 +18,11 @@ export const useSettingStore = defineStore("Setting", () => {
     saveAfterOperationTime: 5,
     shortcutSettings: { ...DEFAULT_SHORTCUT_SETTINGS },
   })
+
+  // 主题跟随系统是默认行为；旧版本中显式选择的浅色/深色会保留。
+  if (!["system", "light", "dark"].includes(setting.value.theme)) {
+    setting.value.theme = "system"
+  }
 
   // 迁移：为旧版本用户补齐缺失的快捷键配置
   const defaultShortcutSettings: iSetting["shortcutSettings"] = {
