@@ -10,10 +10,25 @@
     </div>
     <div class="flex items-center gap-x-2">
       <n-button
-        :tertiary="theme === 'light'"
-        :quaternary="theme === 'dark'"
+        :tertiary="themePreference === 'system'"
+        :quaternary="themePreference !== 'system'"
         size="small"
-        class="w-[28px]"
+        class="w-[28px] px-0"
+        :title="ft('theme-system')"
+        :aria-label="ft('theme-system')"
+        @click="setTheme('system')"
+      >
+        <template #icon>
+          <n-icon size="18" :component="Contrast" />
+        </template>
+      </n-button>
+      <n-button
+        :tertiary="themePreference === 'light'"
+        :quaternary="themePreference !== 'light'"
+        size="small"
+        class="w-[28px] px-0"
+        :title="ft('theme-light')"
+        :aria-label="ft('theme-light')"
         @click="setTheme('light')"
       >
         <template #icon>
@@ -21,10 +36,12 @@
         </template>
       </n-button>
       <n-button
-        :tertiary="theme === 'dark'"
-        :quaternary="theme === 'light'"
+        :tertiary="themePreference === 'dark'"
+        :quaternary="themePreference !== 'dark'"
         size="small"
-        class="w-[28px]"
+        class="w-[28px] px-0"
+        :title="ft('theme-dark')"
+        :aria-label="ft('theme-dark')"
         @click="setTheme('dark')"
       >
         <template #icon>
@@ -36,10 +53,10 @@
 </template>
 
 <script setup lang="tsx">
-import { ColorPalette, Light, Moon } from "@vicons/carbon"
+import { ColorPalette, Contrast, Light, Moon } from "@vicons/carbon"
 import { useHelpi18n } from "@/hooks/useHelpi18n"
 import { useTheme } from "@/hooks/useTheme"
 
-const { setTheme, theme } = useTheme()
+const { setTheme, themePreference } = useTheme()
 const { ft } = useHelpi18n()
 </script>
