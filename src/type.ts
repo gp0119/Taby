@@ -76,10 +76,12 @@ export interface SyncTokenData {
 export type iOptions = iOption[]
 export type movePosition = "HEAD" | "END"
 export type layoutMode = "collapse" | "expand" | "hover"
+export type Theme = "light" | "dark"
+export type ThemePreference = Theme | "system"
 
 export type iSetting = {
   language: "zh-CN" | "en-US"
-  theme: "light" | "dark"
+  theme: ThemePreference
   openInNewWindow: boolean
   rememberScrollPosition: boolean
   hideRightClickMenu: boolean

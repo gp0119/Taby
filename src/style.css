@@ -4,6 +4,7 @@
 
 /* 为每个主题定义变量 */
 html[data-theme="light"] {
+  color-scheme: light;
   --primary: #5dabfe;
   --primary-hover: #3391ff;
   --bodyBg: #e6eaef;
@@ -34,6 +35,7 @@ html[data-theme="light"] {
 }
 
 html[data-theme="dark"] {
+  color-scheme: dark;
   --primary: #8acbec;
   --primary-hover: #70c0e8;
   --bodyBg: #0e1013;
@@ -102,6 +104,10 @@ html,
 body,
 #app {
   height: 100%;
+}
+
+html {
+  background: var(--bodyBg);
 }
 
 body {
