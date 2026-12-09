@@ -6,7 +6,7 @@
           <n-icon size="18" :component="ColorPalette" />
         </template>
       </n-button>
-      <span>{{ ft("theme") }}</span>
+      <span class="whitespace-nowrap">{{ ft("theme") }}</span>
     </div>
     <div class="flex items-center gap-x-2">
       <n-button

@@ -3,7 +3,7 @@
     :trigger="isWeb ? 'click' : 'hover'"
     placement="bottom"
     :show-arrow="false"
-    style="padding: 0; width: 220px"
+    style="padding: 0; width: 236px"
   >
     <template #trigger>
       <n-button
