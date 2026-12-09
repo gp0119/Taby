@@ -1,10 +1,10 @@
-import { usePreferredDark } from "@vueuse/core"
+import { createSharedComposable, usePreferredDark } from "@vueuse/core"
 import { useSettingStore } from "@/store/setting"
 import { THEME_COLOR } from "@/utils/constants"
 import type { Theme, ThemePreference } from "@/type"
 import type { GlobalThemeOverrides } from "naive-ui"
 
-export const useTheme = () => {
+export const useTheme = createSharedComposable(() => {
   const settingStore = useSettingStore()
   const prefersDark = usePreferredDark()
   const themePreference = computed(() => settingStore.getSetting("theme"))
@@ -98,4 +98,4 @@ export const useTheme = () => {
     themeOverrides,
     setTheme,
   }
-}
+})
