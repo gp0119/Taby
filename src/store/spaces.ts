@@ -1,7 +1,7 @@
 import { defineStore } from "pinia"
 import { useLocalStorage } from "@vueuse/core"
 import { liveQuery } from "dexie"
-import type { CollectionWithCards, Space } from "@/type"
+import type { Card, CollectionWithCards, Space } from "@/type"
 import dataManager from "@/db"
 import { DRAFT_COLLECTION_ID } from "@/utils/constants"
 import { useTagsStore } from "@/store/tags"
@@ -17,6 +17,12 @@ type DraftCollection = {
   savedId?: number
 }
 
+type LocateTarget = {
+  spaceId: number
+  collectionId: number
+  cardId: number
+}
+
 export const useSpacesStore = defineStore("spaces", () => {
   const spaces = ref<Space[]>([])
   const activeId = useLocalStorage<number>("activeSpaceId", 1)
@@ -27,6 +33,7 @@ export const useSpacesStore = defineStore("spaces", () => {
   const hasInitialized = ref(false)
   const editingCollectionId = ref<number>()
   const draftCollection = ref<DraftCollection>()
+  const locateTarget = ref<LocateTarget>()
   let spacesSubscription: LiveQuerySubscription | undefined
   let collectionsSubscription: LiveQuerySubscription | undefined
 
@@ -140,6 +147,16 @@ export const useSpacesStore = defineStore("spaces", () => {
     await fetchCollections(id)
   }
 
+  async function locateCard(card: Card) {
+    const { spaceId } = (await dataManager.getCollection(card.collectionId))!
+    locateTarget.value = {
+      spaceId,
+      collectionId: card.collectionId,
+      cardId: card.id,
+    }
+    if (activeId.value !== spaceId) await setActiveSpace(spaceId)
+  }
+
   function startDraftCollection(
     title: string,
     anchorId?: number,
@@ -229,5 +246,7 @@ export const useSpacesStore = defineStore("spaces", () => {
     fetchSpaces,
     fetchCollections,
     setActiveSpace,
+    locateTarget,
+    locateCard,
   }
 })

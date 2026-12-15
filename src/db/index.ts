@@ -141,6 +141,10 @@ class DataManager {
     return db.collections.orderBy("order").toArray()
   }
 
+  async getCollection(id: number) {
+    return db.collections.get(id)
+  }
+
   async addCollection(
     collection: Omit<Collection, "id" | "order">,
     position: movePosition = "END",

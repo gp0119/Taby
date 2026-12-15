@@ -341,6 +341,46 @@ export function useScrollPosition(
     }
   }
 
+  // 把卡片滚动到视口中央。会中断进行中的 restoreScroll；collection 高度测量与
+  // 展开动画会让落点漂移，逐帧重对齐直到稳定。
+  async function scrollToCard(collectionId: number, cardId: number) {
+    const scroller = scrollerRef.value
+    if (!scroller) return
+    const token = restoreToken + 1
+    restoreToken = token
+    await nextTick()
+    const index = getItems().findIndex((item) => item.id === collectionId)
+    if (index === -1) return
+    const el = scroller.$el as HTMLElement
+    let cardEl: HTMLElement | null = null
+    let stableFrames = 0
+    for (let i = 0; i < 40 && stableFrames < 2; i++) {
+      if (restoreToken !== token || scrollerRef.value !== scroller) return
+      cardEl = el.querySelector<HTMLElement>(`[data-id="${cardId}"]`)
+      if (!cardEl) {
+        scroller.scrollToItem(index)
+        stableFrames = 0
+      } else {
+        const elRect = el.getBoundingClientRect()
+        const cardRect = cardEl.getBoundingClientRect()
+        const diff =
+          cardRect.top + cardRect.height / 2 - (elRect.top + elRect.height / 2)
+        const target = Math.min(
+          Math.max(el.scrollTop + diff, 0),
+          el.scrollHeight - el.clientHeight,
+        )
+        if (Math.abs(target - el.scrollTop) < 1) {
+          stableFrames += 1
+        } else {
+          scroller.scrollToPosition(target)
+          stableFrames = 0
+        }
+      }
+      await nextFrame()
+    }
+    return cardEl
+  }
+
   function handleScrollerWidthChange() {
     if (!enabled()) return
     const spaceId = spacesStore.activeId
@@ -427,5 +467,5 @@ export function useScrollPosition(
     window.removeEventListener("pagehide", captureActive)
   })
 
-  return { handleScroll }
+  return { handleScroll, scrollToCard }
 }

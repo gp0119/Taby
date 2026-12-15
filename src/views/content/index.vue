@@ -50,6 +50,7 @@ import { useDraggableStore } from "@/store/draggable.ts"
 import { useSortStore } from "@/store/sort.ts"
 import { useSpacesStore } from "@/store/spaces.ts"
 import { useTagsStore } from "@/store/tags.ts"
+import { useExpandStore } from "@/store/expand"
 import CardsWrapper from "@/views/content/components/cards-wrapper.vue"
 import TitleDragable from "@/views/content/components/title-draggable.vue"
 import { DynamicScroller, DynamicScrollerItem } from "vue-virtual-scroller"
@@ -69,6 +70,7 @@ const spacesStore = useSpacesStore()
 const tagsStore = useTagsStore()
 const sortStore = useSortStore()
 const draggableStore = useDraggableStore()
+const expandStore = useExpandStore()
 
 const { loading } = inject<{ loading: Ref<boolean> | boolean }>("loading", {
   loading: false,
@@ -160,7 +162,41 @@ function sortCollections(a: Collection, b: Collection) {
 
 const scrollerRef = ref<MainScrollerRef | null>(null)
 
-const { handleScroll } = useScrollPosition(scrollerRef, () => collections.value)
+const { handleScroll, scrollToCard } = useScrollPosition(
+  scrollerRef,
+  () => collections.value,
+)
+
+watch(
+  () =>
+    [
+      spacesStore.locateTarget,
+      spacesStore.isCollectionsReady,
+      scrollerRef.value,
+    ] as const,
+  async ([target, ready, scroller]) => {
+    if (!target || !ready || spacesStore.activeId !== target.spaceId) return
+    const { collectionId, cardId } = target
+    if (draggableStore.draggable) draggableStore.setDraggable(false)
+    if (!filteredCollections.value.some((c) => c.id === collectionId)) {
+      tagsStore.resetSelectedTag()
+    }
+    if (!expandStore.isCollectionExpanded(collectionId)) {
+      expandStore.toggleCollection(collectionId)
+    }
+    // 退出拖拽或清空过滤后 scroller 会重新挂载，届时再次触发
+    if (!scroller) return
+    spacesStore.locateTarget = undefined
+    const cardEl = await scrollToCard(collectionId, cardId)
+    cardEl?.animate(
+      [
+        { outline: "2px solid var(--primary)", outlineOffset: "3px" },
+        { outline: "2px solid transparent", outlineOffset: "3px" },
+      ],
+      { duration: 700, iterations: 3, easing: "ease-in-out" },
+    )
+  },
+)
 
 watch(
   () => spacesStore.draftCollection,

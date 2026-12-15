@@ -8,6 +8,7 @@ import { SearchOutline } from "@vicons/ionicons5"
 import { useEventListener } from "@vueuse/core"
 import { hasExtensionTabs } from "@/utils/platform"
 import { openWebUrl, splitHighlightedText } from "@/utils/web"
+import { useSpacesStore } from "@/store/spaces"
 
 export const useSearchModal = () => {
   const searchValue = ref("")
@@ -22,13 +23,16 @@ export const useSearchModal = () => {
     )) as unknown as Card[]
   }, 300)
   const { ft } = useHelpi18n()
+  const spacesStore = useSpacesStore()
+  const modKey = /Mac/i.test(navigator.userAgent) ? "⌘" : "Ctrl"
 
   const stopEnter = useEventListener(document, "keydown", (e) => {
     if (!isOpen.value) return
     if (e.key === "Enter") {
-      if (cards.value[currentIndex.value]) {
-        onHandleClick(cards.value[currentIndex.value])
-      }
+      const card = cards.value[currentIndex.value]
+      if (!card) return
+      if (e.ctrlKey || e.metaKey) onLocate(card)
+      else onHandleClick(card)
     }
   })
 
@@ -75,6 +79,11 @@ export const useSearchModal = () => {
       trailing: false,
     },
   )
+
+  function onLocate(card: Card) {
+    modal.destroyAll()
+    spacesStore.locateCard(card)
+  }
 
   async function onHandleClick(child: any) {
     modal.destroyAll()
@@ -185,13 +194,18 @@ export const useSearchModal = () => {
                         {renderHighlightedText(card.url)}
                       </div>
                     </div>
-                    <span
-                      class={`shrink-0 rounded border px-1.5 text-xs text-text-secondary transition-opacity duration-150 ${
+                    <div
+                      class={`flex shrink-0 items-center gap-x-1.5 text-xs text-text-secondary transition-opacity duration-150 ${
                         active ? "opacity-100" : "opacity-0"
                       }`}
                     >
-                      ↵
-                    </span>
+                      <kbd class="rounded border px-1.5 font-sans">↵</kbd>
+                      <span>{ft("search-open")}</span>
+                      <kbd class="ml-1.5 rounded border px-1.5 font-sans">
+                        {modKey} ↵
+                      </kbd>
+                      <span>{ft("search-locate")}</span>
+                    </div>
                   </div>
                 )
               })

@@ -96,6 +96,8 @@ export default {
   search: "搜索",
   "search-placeholder": "请输入标题或链接",
   "no-search-result": "没有搜索结果",
+  "search-open": "打开",
+  "search-locate": "定位",
   "sync-with-gist": "使用 Gist 同步",
   "enable-duplicate": "显示重复",
   "disable-duplicate": "隐藏重复",

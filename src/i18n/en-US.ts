@@ -102,6 +102,8 @@ export default {
   search: "Search",
   "search-placeholder": "Please enter title or link",
   "no-search-result": "No search results",
+  "search-open": "Open",
+  "search-locate": "Locate",
   "sync-with-gist": "Sync with Gist",
   next: "Next",
   previous: "Prev",
