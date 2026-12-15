@@ -1,7 +1,7 @@
 <template>
   <div
     ref="wrapperRef"
-    class="scrollbar-thin mb-3 flex w-full items-center gap-x-2 overflow-x-auto px-2.5 pt-1.5"
+    class="scrollbar-thin mb-2 flex w-full items-center gap-x-2 overflow-x-auto px-2.5 pt-1.5"
   >
     <WindowIcon
       v-for="(_item, windowId, index) in tabs"

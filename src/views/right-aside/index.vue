@@ -9,7 +9,7 @@
       @save-all-tabs-and-close="onSaveAllTabsAndClose"
       @close-duplicate-tabs="onCloseDuplicateTabs"
     />
-    <div class="scrollbar-none h-[calc(100vh-76px)] overflow-y-auto px-3">
+    <div class="scrollbar-none h-[calc(100vh-76px)] overflow-y-auto px-3 py-1">
       <TabsWrapper
         v-if="tabs[activeWindowId] && !isEmpty(tabs[activeWindowId])"
         class="content-fade-in"

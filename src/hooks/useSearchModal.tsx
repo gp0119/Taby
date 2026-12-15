@@ -53,7 +53,7 @@ export const useSearchModal = () => {
         currentIndex.value++
       }
       const activeItem = document.querySelector(
-        `[data-index="${currentIndex.value}"]`,
+        `[data-search-index="${currentIndex.value}"]`,
       )
       activeItem?.scrollIntoView({ block: "nearest" })
     }
@@ -101,7 +101,7 @@ export const useSearchModal = () => {
     splitHighlightedText(String(text ?? ""), searchValue.value).map(
       (part, index) =>
         part.highlighted ? (
-          <span key={index} class="font-semibold text-text-primary">
+          <span key={index} class="font-semibold text-primary">
             {part.text}
           </span>
         ) : (
@@ -115,62 +115,86 @@ export const useSearchModal = () => {
       closable: false,
       autoFocus: true,
       preset: "card",
-      title: () => <span class="text-text-primary">{ft("search")}</span>,
       style:
         "position: fixed; top: 200px; left: 50%; transform: translateX(-50%);",
       content: () => (
         <div>
-          <div class="pr-4">
+          <div class="mr-4 flex items-center gap-x-3 border-b pb-3">
+            <NIcon
+              size={22}
+              class="shrink-0 text-text-secondary"
+              component={SearchOutline}
+            />
             <NInput
-              round
+              class="flex-1"
               size="large"
+              bordered={false}
+              themeOverrides={{
+                color: "transparent",
+                colorFocus: "transparent",
+                paddingLarge: "0",
+                fontSizeLarge: "18px",
+              }}
               v-model:value={searchValue.value}
               on-input={searchCardsFromDb}
               placeholder={ft("search-placeholder")}
-              v-slots={{
-                prefix: () => <NIcon component={SearchOutline} />,
-              }}
             ></NInput>
+            <span class="shrink-0 rounded border px-1.5 text-xs text-text-secondary">
+              Esc
+            </span>
           </div>
-          <NScrollbar class="mt-4 max-h-[500px] pr-4">
+          <NScrollbar class="mt-3 max-h-[500px] pr-4">
             {cards.value.length > 0 ? (
-              cards.value.map((card, index) => (
-                <div
-                  key={card.id}
-                  data-index={index}
-                  class={`mb-2.5 cursor-pointer rounded-md border shadow-card-shadow ${
-                    currentIndex.value === index ? "bg-hover-color" : ""
-                  }`}
-                  onClick={() => {
-                    currentIndex.value = index
-                    onHandleClick(card)
-                  }}
-                >
-                  <div class="flex items-center px-2.5 py-1.5 text-text-primary">
-                    <Favicon
-                      class="h-[28px] w-[28px]"
-                      child={card}
-                      lazyload={false}
-                    />
-                    <div class="ml-2 flex flex-1 flex-col">
-                      <span class="flex items-center text-ellipsis">
-                        <span>{renderHighlightedText(card.title)}</span>
+              cards.value.map((card, index) => {
+                const active = currentIndex.value === index
+                return (
+                  <div
+                    key={card.id}
+                    data-search-index={index}
+                    class={`mb-1 flex cursor-pointer items-center gap-x-3 rounded-lg border px-3 py-2 transition-colors duration-150 ${
+                      active
+                        ? "border-primary bg-[color-mix(in_srgb,var(--primary)_12%,transparent)]"
+                        : "border-transparent"
+                    }`}
+                    onMousemove={() => {
+                      currentIndex.value = index
+                    }}
+                    onClick={() => {
+                      currentIndex.value = index
+                      onHandleClick(card)
+                    }}
+                  >
+                    <div class="flex-center h-9 w-9 shrink-0 rounded-md border bg-card-color">
+                      <Favicon child={card} lazyload={false} />
+                    </div>
+                    <div class="flex min-w-0 flex-1 flex-col gap-y-0.5">
+                      <div class="flex min-w-0 items-center text-text-primary">
+                        <span class="truncate">
+                          {renderHighlightedText(card.title)}
+                        </span>
                         {card.description && (
                           <>
-                            <span class="mx-2 inline-block h-[16px] w-[1px] bg-text-secondary"></span>
-                            <span>
+                            <span class="mx-2 h-3 w-px shrink-0 bg-border-color"></span>
+                            <span class="truncate text-text-secondary">
                               {renderHighlightedText(card.description)}
                             </span>
                           </>
                         )}
-                      </span>
-                      <div class="text-ellipsis text-xs font-light text-text-secondary">
+                      </div>
+                      <div class="truncate text-xs text-text-secondary">
                         {renderHighlightedText(card.url)}
                       </div>
                     </div>
+                    <span
+                      class={`shrink-0 rounded border px-1.5 text-xs text-text-secondary transition-opacity duration-150 ${
+                        active ? "opacity-100" : "opacity-0"
+                      }`}
+                    >
+                      ↵
+                    </span>
                   </div>
-                </div>
-              ))
+                )
+              })
             ) : (
               <div class="flex-center h-full pt-2.5 text-text-secondary">
                 <NIcon component={SearchOutline} />

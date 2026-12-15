@@ -10,8 +10,12 @@
   >
     <template #trigger>
       <div
-        class="flex h-10 w-10 flex-shrink-0 cursor-pointer flex-col overflow-hidden rounded-lg border-[3px] border-body-color"
-        :class="[active == windowId ? '!border-primary' : 'hover:opacity-75']"
+        class="flex h-10 w-10 flex-shrink-0 cursor-pointer flex-col overflow-hidden rounded-lg border-[3px] border-body-color transition-colors duration-200"
+        :class="[
+          active == windowId
+            ? '!border-primary'
+            : 'hover:border-[color-mix(in_srgb,var(--primary)_45%,transparent)]',
+        ]"
         @click="handleClick(windowId)"
         @contextmenu="onHandleContextMenu"
       >
@@ -31,7 +35,7 @@
     </template>
     <template #default>
       <div
-        class="flex-between cursor-pointer gap-x-2 px-4 py-2 hover:bg-content-color"
+        class="flex-between cursor-pointer gap-x-2 px-4 py-2 transition-colors duration-200 hover:bg-hover-color"
         @click="onSaveAllTabs(windowId)"
       >
         <span class="whitespace-nowrap">{{ ft("save-all-tabs") }}</span>
@@ -43,7 +47,7 @@
         </span>
       </div>
       <div
-        class="flex-between cursor-pointer gap-x-2 px-4 py-2 hover:bg-content-color"
+        class="flex-between cursor-pointer gap-x-2 px-4 py-2 transition-colors duration-200 hover:bg-hover-color"
         @click="onSaveAllTabsAndClose(windowId)"
       >
         <span class="whitespace-nowrap">
@@ -57,7 +61,7 @@
         </span>
       </div>
       <div
-        class="flex-between cursor-pointer gap-x-2 px-4 py-2 hover:bg-content-color"
+        class="flex-between cursor-pointer gap-x-2 px-4 py-2 transition-colors duration-200 hover:bg-hover-color"
         @click="onCloseDuplicateTabs(windowId)"
       >
         <span class="whitespace-nowrap">{{ ft("close-duplicate-tabs") }}</span>
@@ -69,7 +73,7 @@
         </span>
       </div>
       <div
-        class="flex-between cursor-pointer gap-x-2 px-4 py-2 text-red-500 hover:bg-content-color"
+        class="flex-between cursor-pointer gap-x-2 px-4 py-2 text-red-500 transition-colors duration-200 hover:bg-hover-color"
         @click="onCloseAllTabs(windowId)"
       >
         <span class="whitespace-nowrap">{{ ft("close-all-tabs") }}</span>

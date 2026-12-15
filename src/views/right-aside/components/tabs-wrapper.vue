@@ -77,6 +77,17 @@ const onHandleCheckbox = (value: boolean, tab: iCard) => {
 }
 </script>
 <style scoped>
+.aside-card-wrapper :deep(.card) {
+  transition:
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .aside-card-wrapper :deep(.card:hover) {
+    box-shadow: var(--hoverShadow);
+    transform: translateY(-1px);
+  }
+}
 .aside-card-wrapper :deep(.card-header) {
   padding: 4px;
 }

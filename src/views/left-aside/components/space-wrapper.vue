@@ -10,9 +10,13 @@
     <div
       v-for="item in spaces"
       :key="item.title"
-      class="space-item flex w-full cursor-pointer flex-nowrap items-center gap-x-2.5 whitespace-nowrap rounded-lg px-2 py-1.5 font-medium text-text-primary hover:shadow-hover-shadow"
+      class="space-item flex w-full cursor-pointer flex-nowrap items-center gap-x-2.5 whitespace-nowrap rounded-lg px-2 py-1.5 font-medium text-text-primary"
       :data-id="item.id"
-      :class="{ '!font-bold !text-primary': activeSpaceId === item.id }"
+      :class="
+        activeSpaceId === item.id
+          ? 'bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] font-semibold !text-primary'
+          : 'hover:bg-[color-mix(in_srgb,var(--textPrimary)_6%,transparent)]'
+      "
       @click="onHandleSpaceClick(item)"
     >
       <popoverWrapper
@@ -25,7 +29,7 @@
           :secondary="activeSpaceId === item.id"
           size="small"
           :type="activeSpaceId === item.id ? 'primary' : 'default'"
-          class="w-[28px] flex-shrink-0 !shadow-btn-shadow"
+          class="w-[28px] flex-shrink-0 !shadow-btn-shadow !transition-none"
         >
           <template #icon>
             <n-icon
