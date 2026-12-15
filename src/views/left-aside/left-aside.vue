@@ -17,6 +17,7 @@
             ref="titleInputRef"
             v-model:value="newTitle"
             size="small"
+            maxlength="10"
             :disabled="isSaving"
             :placeholder="ft('placeholder', 'title')"
             :aria-label="ft('title')"

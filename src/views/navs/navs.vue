@@ -59,6 +59,7 @@
                   ref="titleInputRef"
                   v-model:value="editingTitle"
                   size="small"
+                  maxlength="10"
                   :placeholder="ft('placeholder', 'title')"
                   @keydown.enter="!$event.isComposing && onSaveSpace()"
                   @keyup.esc="isEditing = false"

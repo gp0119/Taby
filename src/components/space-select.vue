@@ -12,6 +12,7 @@
         <IconSelect v-model:value="formModel.icon" />
         <n-input
           v-model:value="formModel.title"
+          maxlength="10"
           :placeholder="ft('create', 'space')"
         />
         <n-button type="primary" @click="onAddSpace">

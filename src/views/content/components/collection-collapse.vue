@@ -66,8 +66,9 @@
             <n-input
               ref="titleInputRef"
               v-model:value="editingTitle"
-              class="!w-[260px]"
+              class="!w-[320px]"
               size="small"
+              maxlength="20"
               :disabled="isSavingTitle"
               :placeholder="ft('placeholder', 'title')"
               @keydown.enter="!$event.isComposing && onSaveTitle()"

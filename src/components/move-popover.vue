@@ -130,6 +130,7 @@
               v-if="isCreating"
               v-model:value="newTitle"
               autofocus
+              :maxlength="createType === 'space' ? 10 : 20"
               :placeholder="ft('create', createType)"
               @keyup.enter="onCreate"
               @blur="isCreating = false"
