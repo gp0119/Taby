@@ -22,6 +22,9 @@ export const useSpacesStore = defineStore("spaces", () => {
   const activeId = useLocalStorage<number>("activeSpaceId", 1)
 
   const collections = ref<CollectionWithCards[]>([])
+  const spacesLoaded = ref(false)
+  const loadedSpaceId = ref<number | null>(null)
+  const hasInitialized = ref(false)
   const editingCollectionId = ref<number>()
   const draftCollection = ref<DraftCollection>()
   let spacesSubscription: LiveQuerySubscription | undefined
@@ -29,6 +32,22 @@ export const useSpacesStore = defineStore("spaces", () => {
 
   const currentSpace = computed(() =>
     spaces.value.find((space) => space.id === activeId.value),
+  )
+
+  const isCollectionsReady = computed(() => {
+    if (!spacesLoaded.value) return false
+    if (spaces.value.length === 0) return true
+    return loadedSpaceId.value === activeId.value
+  })
+
+  watch(
+    isCollectionsReady,
+    (ready) => {
+      if (ready) {
+        hasInitialized.value = true
+      }
+    },
+    { immediate: true },
   )
 
   function syncActiveSpace(allSpaces: Space[]) {
@@ -50,8 +69,10 @@ export const useSpacesStore = defineStore("spaces", () => {
       next: (allSpaces) => {
         spaces.value = allSpaces
         syncActiveSpace(allSpaces)
+        spacesLoaded.value = true
       },
       error: (error) => {
+        spacesLoaded.value = true
         console.error("Failed to subscribe spaces:", error)
       },
     })
@@ -59,17 +80,21 @@ export const useSpacesStore = defineStore("spaces", () => {
 
   function subscribeCollections(spaceId: number) {
     collectionsSubscription?.unsubscribe()
-    collections.value = []
     collectionsSubscription = liveQuery(() =>
       dataManager.getCollectionWithCards(spaceId),
     ).subscribe({
       next: (nextCollections) => {
         if (activeId.value === spaceId) {
           collections.value = nextCollections
+          loadedSpaceId.value = spaceId
           dropSavedDraft()
         }
       },
       error: (error) => {
+        if (activeId.value === spaceId) {
+          collections.value = []
+          loadedSpaceId.value = spaceId
+        }
         console.error(
           `Failed to subscribe collections for space ${spaceId}:`,
           error,
@@ -83,8 +108,10 @@ export const useSpacesStore = defineStore("spaces", () => {
       const allSpaces = await dataManager.getAllSpaces()
       spaces.value = allSpaces
       syncActiveSpace(allSpaces)
+      spacesLoaded.value = true
       return allSpaces
     } catch (error) {
+      spacesLoaded.value = true
       console.error("Failed to fetch spaces:", error)
       return []
     }
@@ -95,9 +122,14 @@ export const useSpacesStore = defineStore("spaces", () => {
       const nextCollections = await dataManager.getCollectionWithCards(spaceId)
       if (activeId.value === spaceId) {
         collections.value = nextCollections
+        loadedSpaceId.value = spaceId
       }
       return nextCollections
     } catch (error) {
+      if (activeId.value === spaceId) {
+        collections.value = []
+        loadedSpaceId.value = spaceId
+      }
       console.error(`Failed to fetch collections for space ${spaceId}:`, error)
       return []
     }
@@ -183,6 +215,9 @@ export const useSpacesStore = defineStore("spaces", () => {
   return {
     spaces,
     collections,
+    spacesLoaded,
+    isCollectionsReady,
+    hasInitialized,
     editingCollectionId,
     draftCollection,
     startDraftCollection,

@@ -1,6 +1,9 @@
 <template>
   <template v-if="!draggableStore.draggable">
-    <SkeletonContent v-if="loading" />
+    <template v-if="isContentLoading">
+      <SkeletonContent v-if="showSkeleton" class="content-fade-in" />
+      <div v-else class="h-[calc(100vh-60px)] bg-content-color" />
+    </template>
     <DynamicScroller
       v-else-if="collections?.length"
       ref="scrollerRef"
@@ -8,7 +11,7 @@
       :data-space-id="spacesStore.activeId"
       :items="collections"
       :min-item-size="160"
-      class="dynamic-scroller-optimize scrollbar-thin scrollbar-gutter-stable h-[calc(100vh-60px)] overflow-y-auto"
+      class="dynamic-scroller-optimize content-fade-in scrollbar-thin scrollbar-gutter-stable h-[calc(100vh-60px)] overflow-y-auto"
       key-field="id"
       @scroll.passive="handleScroll"
     >
@@ -33,7 +36,7 @@
         </DynamicScrollerItem>
       </template>
     </DynamicScroller>
-    <EmptySpace v-else />
+    <EmptySpace v-else class="content-fade-in" />
     <BatchCardAction />
     <BatchCollectionAction />
   </template>
@@ -67,8 +70,41 @@ const tagsStore = useTagsStore()
 const sortStore = useSortStore()
 const draggableStore = useDraggableStore()
 
-const { loading } = inject("loading", {
+const { loading } = inject<{ loading: Ref<boolean> | boolean }>("loading", {
   loading: false,
+})
+
+const isContentLoading = computed(
+  () => unref(loading) || !spacesStore.isCollectionsReady,
+)
+
+const showSkeleton = ref(false)
+let skeletonTimer: ReturnType<typeof setTimeout> | null = null
+
+watch(
+  isContentLoading,
+  (isLoading) => {
+    if (skeletonTimer) {
+      clearTimeout(skeletonTimer)
+      skeletonTimer = null
+    }
+    if (!isLoading) {
+      showSkeleton.value = false
+      return
+    }
+    skeletonTimer = setTimeout(() => {
+      showSkeleton.value = true
+      skeletonTimer = null
+    }, 120)
+  },
+  { immediate: true },
+)
+
+onUnmounted(() => {
+  if (skeletonTimer) {
+    clearTimeout(skeletonTimer)
+    skeletonTimer = null
+  }
 })
 
 const zhCollator = new Intl.Collator("zh")

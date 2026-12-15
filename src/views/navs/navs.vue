@@ -25,81 +25,90 @@
           @update:mode="onChangeLayoutMode($event, 'left')"
         />
       </div>
-      <template v-if="title">
-        <div
-          class="nav-space-meta flex shrink-0 flex-nowrap items-center gap-4"
-        >
-          <div v-if="isEditing" ref="editRef" class="flex items-center gap-x-2">
-            <DeletePopconfirm
-              :name="title"
-              :confirm="onDeleteSpace"
-              placement="bottom-start"
+      <template v-if="spacesStore.hasInitialized">
+        <template v-if="title">
+          <div
+            class="nav-space-meta content-fade-in flex shrink-0 flex-nowrap items-center gap-4"
+          >
+            <div
+              v-if="isEditing"
+              ref="editRef"
+              class="flex items-center gap-x-2"
             >
+              <DeletePopconfirm
+                :name="title"
+                :confirm="onDeleteSpace"
+                placement="bottom-start"
+              >
+                <n-button
+                  size="small"
+                  quaternary
+                  type="error"
+                  class="mr-2 w-[28px] shrink-0"
+                  :title="ft('delete', 'space')"
+                  :aria-label="ft('delete', 'space')"
+                >
+                  <template #icon>
+                    <n-icon size="18" :component="TrashOutline" />
+                  </template>
+                </n-button>
+              </DeletePopconfirm>
+              <n-input-group class="!w-[260px]">
+                <IconSelect v-model:value="editingIcon" size="small" />
+                <n-input
+                  ref="titleInputRef"
+                  v-model:value="editingTitle"
+                  size="small"
+                  :placeholder="ft('placeholder', 'title')"
+                  @keydown.enter="!$event.isComposing && onSaveSpace()"
+                  @keyup.esc="isEditing = false"
+                />
+              </n-input-group>
+              <n-button size="small" @click="isEditing = false">
+                {{ ft("cancel") }}
+              </n-button>
               <n-button
                 size="small"
-                quaternary
-                type="error"
-                class="mr-2 w-[28px] shrink-0"
-                :title="ft('delete', 'space')"
-                :aria-label="ft('delete', 'space')"
+                type="primary"
+                :disabled="!editingTitle.trim()"
+                @click="onSaveSpace"
               >
-                <template #icon>
-                  <n-icon size="18" :component="TrashOutline" />
-                </template>
+                {{ ft("save") }}
               </n-button>
-            </DeletePopconfirm>
-            <n-input-group class="!w-[260px]">
-              <IconSelect v-model:value="editingIcon" size="small" />
-              <n-input
-                ref="titleInputRef"
-                v-model:value="editingTitle"
-                size="small"
-                :placeholder="ft('placeholder', 'title')"
-                @keydown.enter="!$event.isComposing && onSaveSpace()"
-                @keyup.esc="isEditing = false"
+            </div>
+            <div v-else class="nav-space-title-wrapper flex-center">
+              <n-icon size="18" class="nav-space-icon mr-2 text-text-primary">
+                <component :is="ICON_LIST[icon ?? 'StorefrontOutline']" />
+              </n-icon>
+              <span
+                class="nav-space-title shrink-0 select-none text-lg text-text-primary"
+                :class="{ 'cursor-text': !isMobileWeb }"
+                @click="onStartEdit"
+              >
+                {{ title }}
+              </span>
+            </div>
+            <template v-if="!isEditing">
+              <span
+                class="nav-space-detail h-[16px] w-[0.5px] bg-text-secondary"
               />
-            </n-input-group>
-            <n-button size="small" @click="isEditing = false">
-              {{ ft("cancel") }}
-            </n-button>
-            <n-button
-              size="small"
-              type="primary"
-              :disabled="!editingTitle.trim()"
-              @click="onSaveSpace"
-            >
-              {{ ft("save") }}
-            </n-button>
+              <span
+                class="nav-space-detail whitespace-nowrap font-thin text-text-secondary"
+              >
+                {{ spacesStore.collections.length }} Collections
+              </span>
+            </template>
           </div>
-          <div v-else class="nav-space-title-wrapper flex-center">
-            <n-icon size="18" class="nav-space-icon mr-2 text-text-primary">
-              <component :is="ICON_LIST[icon ?? 'StorefrontOutline']" />
-            </n-icon>
-            <span
-              class="nav-space-title shrink-0 select-none text-lg text-text-primary"
-              :class="{ 'cursor-text': !isMobileWeb }"
-              @click="onStartEdit"
-            >
-              {{ title }}
-            </span>
+        </template>
+        <div
+          v-if="!isEditing"
+          class="content-fade-in flex shrink-0 items-center gap-3 max-[999px]:gap-1"
+        >
+          <TagFilter />
+          <CollapseBtn />
+          <div class="mobile-manage-action">
+            <LeftMoreAction />
           </div>
-          <template v-if="!isEditing">
-            <span
-              class="nav-space-detail h-[16px] w-[0.5px] bg-text-secondary"
-            />
-            <span
-              class="nav-space-detail whitespace-nowrap font-thin text-text-secondary"
-            >
-              {{ spacesStore.collections.length }} Collections
-            </span>
-          </template>
-        </div>
-      </template>
-      <template v-if="!isEditing">
-        <TagFilter />
-        <CollapseBtn />
-        <div class="mobile-manage-action">
-          <LeftMoreAction />
         </div>
       </template>
     </div>

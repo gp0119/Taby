@@ -3,6 +3,8 @@
     <LogoWrapper @add-space="onStartAddSpace" />
     <div class="mt-2 w-full flex-1 overflow-y-auto px-2">
       <SpaceWrapper
+        v-if="spacesStore.spacesLoaded"
+        class="content-fade-in"
         :spaces="allSpaces"
         :active-space-id="activeSpaceId"
         @click="onHandleSpaceClick"

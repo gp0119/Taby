@@ -25,10 +25,12 @@ import { useRefresh } from "@/hooks/useRresh"
 import { debounce } from "lodash-es"
 import layout from "@/layout/index.vue"
 import { useTheme } from "@/hooks/useTheme"
+import { useSpacesStore } from "@/store/spaces"
 import { isWeb, hasExtensionSyncStorage } from "@/utils/platform"
 
 const { updateContextMenus } = useRefresh()
 const { themeOverrides, theme } = useTheme()
+const spacesStore = useSpacesStore()
 
 const loading = ref(true)
 
@@ -72,6 +74,9 @@ onMounted(async () => {
   try {
     if (isWeb) {
       await syncManager.waitForInit()
+      if (spacesStore.spaces.length === 0) {
+        await spacesStore.fetchSpaces()
+      }
       return
     }
 
@@ -81,6 +86,9 @@ onMounted(async () => {
     })
 
     const isRecovered = await syncManager.waitForInit()
+    if (spacesStore.spaces.length === 0) {
+      await spacesStore.fetchSpaces()
+    }
     document.addEventListener("visibilitychange", handleVisibilityChange)
     window.addEventListener("beforeunload", removeListener)
 

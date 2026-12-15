@@ -12,6 +12,7 @@
     <div class="scrollbar-none h-[calc(100vh-76px)] overflow-y-auto px-3">
       <TabsWrapper
         v-if="tabs[activeWindowId] && !isEmpty(tabs[activeWindowId])"
+        class="content-fade-in"
         :tabs="tabs[activeWindowId]"
         :window-id="activeWindowId"
         :selected-tab-ids="batchTabsStore.selectedTabIds"
@@ -131,7 +132,7 @@ const onDragEnd = async (evt: SortableEvent) => {
 }
 
 onMounted(async () => {
-  await debounceRefreshTabs()
+  await refreshTabs()
   window.addEventListener("beforeunload", removeListener)
 })
 
