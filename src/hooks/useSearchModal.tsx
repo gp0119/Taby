@@ -5,7 +5,7 @@ import { debounce } from "lodash-es"
 import { Card } from "@/type"
 import Favicon from "@/components/favicon.vue"
 import { SearchOutline } from "@vicons/ionicons5"
-import { useEventListener } from "@vueuse/core"
+import { useEventListener, useResizeObserver } from "@vueuse/core"
 import { hasExtensionTabs } from "@/utils/platform"
 import { openWebUrl, splitHighlightedText } from "@/utils/web"
 import { useSpacesStore } from "@/store/spaces"
@@ -16,15 +16,29 @@ export const useSearchModal = () => {
   const isOpen = ref(false)
   const cards = ref<Card[]>([])
   const currentIndex = ref(0)
+  // 结果清空时保留旧条目，等高度收起动画结束再移除；高亮词随条目一起更新
+  const displayCards = ref<Card[]>([])
+  const highlightQuery = ref("")
   const searchCardsFromDb = debounce(async () => {
-    currentIndex.value = 0
-    cards.value = (await dataManager.getCardsByTitleOrUrl(
-      searchValue.value,
+    const query = searchValue.value
+    const result = (await dataManager.getCardsByTitleOrUrl(
+      query,
     )) as unknown as Card[]
+    currentIndex.value = 0
+    cards.value = result
+    if (result.length) {
+      displayCards.value = result
+      highlightQuery.value = query
+    }
   }, 300)
   const { ft } = useHelpi18n()
   const spacesStore = useSpacesStore()
   const modKey = /Mac/i.test(navigator.userAgent) ? "⌘" : "Ctrl"
+  const listRef = ref<HTMLElement>()
+  const listHeight = ref(0)
+  useResizeObserver(listRef, ([entry]) => {
+    listHeight.value = entry.borderBoxSize[0].blockSize
+  })
 
   const stopEnter = useEventListener(document, "keydown", (e) => {
     if (!isOpen.value) return
@@ -107,7 +121,7 @@ export const useSearchModal = () => {
   }
 
   const renderHighlightedText = (text: unknown) =>
-    splitHighlightedText(String(text ?? ""), searchValue.value).map(
+    splitHighlightedText(String(text ?? ""), highlightQuery.value).map(
       (part, index) =>
         part.highlighted ? (
           <span key={index} class="font-semibold text-primary">
@@ -128,7 +142,7 @@ export const useSearchModal = () => {
         "position: fixed; top: 200px; left: 50%; transform: translateX(-50%);",
       content: () => (
         <div>
-          <div class="mr-4 flex items-center gap-x-3 border-b pb-3">
+          <div class="mr-4 flex items-center gap-x-3">
             <NIcon
               size={22}
               class="shrink-0 text-text-secondary"
@@ -152,75 +166,93 @@ export const useSearchModal = () => {
               Esc
             </span>
           </div>
-          <NScrollbar class="mt-3 max-h-[500px] pr-4">
-            {cards.value.length > 0 ? (
-              cards.value.map((card, index) => {
-                const active = currentIndex.value === index
-                return (
-                  <div
-                    key={card.id}
-                    data-search-index={index}
-                    class={`mb-1 flex cursor-pointer items-center gap-x-3 rounded-lg border px-3 py-2 transition-colors duration-150 ${
-                      active
-                        ? "border-primary bg-[color-mix(in_srgb,var(--primary)_12%,transparent)]"
-                        : "border-transparent"
-                    }`}
-                    onMousemove={() => {
-                      currentIndex.value = index
-                    }}
-                    onClick={() => {
-                      currentIndex.value = index
-                      onHandleClick(card)
-                    }}
-                  >
-                    <div class="flex-center h-9 w-9 shrink-0 rounded-md border bg-card-color">
-                      <Favicon child={card} lazyload={false} />
-                    </div>
-                    <div class="flex min-w-0 flex-1 flex-col gap-y-0.5">
-                      <div class="flex min-w-0 items-center text-text-primary">
-                        <span class="truncate">
-                          {renderHighlightedText(card.title)}
-                        </span>
-                        {card.description && (
-                          <>
-                            <span class="mx-2 h-3 w-px shrink-0 bg-border-color"></span>
-                            <span class="truncate text-text-secondary">
-                              {renderHighlightedText(card.description)}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                      <div class="truncate text-xs text-text-secondary">
-                        {renderHighlightedText(card.url)}
-                      </div>
-                    </div>
-                    <div
-                      class={`flex shrink-0 items-center gap-x-1.5 text-xs text-text-secondary transition-opacity duration-150 ${
-                        active ? "opacity-100" : "opacity-0"
-                      }`}
-                    >
-                      <kbd class="rounded border px-1.5 font-sans">↵</kbd>
-                      <span>{ft("search-open")}</span>
-                      <kbd class="ml-1.5 rounded border px-1.5 font-sans">
-                        {modKey} ↵
-                      </kbd>
-                      <span>{ft("search-locate")}</span>
-                    </div>
-                  </div>
-                )
-              })
-            ) : (
-              <div class="flex-center h-full pt-2.5 text-text-secondary">
-                <NIcon component={SearchOutline} />
-                <span class="ml-1.5">{ft("no-search-result")}</span>
-              </div>
-            )}
-          </NScrollbar>
+          <div
+            class={`overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+              cards.value.length > 0 ? "" : "pointer-events-none"
+            }`}
+            style={{
+              height: `${cards.value.length > 0 ? listHeight.value : 0}px`,
+            }}
+            onTransitionend={(e: TransitionEvent) => {
+              if (e.target === e.currentTarget && !cards.value.length) {
+                displayCards.value = []
+              }
+            }}
+          >
+            <div ref={listRef} class="flow-root">
+              {displayCards.value.length > 0 && (
+                <>
+                  <div class="mr-4 mt-3 border-t" />
+                  <NScrollbar class="mt-3 max-h-[500px] pr-4">
+                    {displayCards.value.map((card, index) => {
+                      const active = currentIndex.value === index
+                      return (
+                        <div
+                          key={card.id}
+                          data-search-index={index}
+                          style={{
+                            animationDelay: `${Math.min(index, 10) * 30}ms`,
+                          }}
+                          class={`mb-1 flex animate-fade-in-up cursor-pointer items-center gap-x-3 rounded-lg border px-3 py-2 transition-colors duration-150 motion-reduce:animate-none ${
+                            active
+                              ? "border-primary bg-[color-mix(in_srgb,var(--primary)_12%,transparent)]"
+                              : "border-transparent"
+                          }`}
+                          onMousemove={() => {
+                            currentIndex.value = index
+                          }}
+                          onClick={() => {
+                            currentIndex.value = index
+                            onHandleClick(card)
+                          }}
+                        >
+                          <div class="flex-center h-9 w-9 shrink-0 rounded-md border bg-card-color">
+                            <Favicon child={card} lazyload={false} />
+                          </div>
+                          <div class="flex min-w-0 flex-1 flex-col gap-y-0.5">
+                            <div class="flex min-w-0 items-center text-text-primary">
+                              <span class="truncate">
+                                {renderHighlightedText(card.title)}
+                              </span>
+                              {card.description && (
+                                <>
+                                  <span class="mx-2 h-3 w-px shrink-0 bg-border-color"></span>
+                                  <span class="truncate text-text-secondary">
+                                    {renderHighlightedText(card.description)}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                            <div class="truncate text-xs text-text-secondary">
+                              {renderHighlightedText(card.url)}
+                            </div>
+                          </div>
+                          <div
+                            class={`flex shrink-0 items-center gap-x-1.5 text-xs text-text-secondary transition-opacity duration-150 ${
+                              active ? "opacity-100" : "opacity-0"
+                            }`}
+                          >
+                            <kbd class="rounded border px-1.5 font-sans">↵</kbd>
+                            <span>{ft("search-open")}</span>
+                            <kbd class="ml-1.5 rounded border px-1.5 font-sans">
+                              {modKey} ↵
+                            </kbd>
+                            <span>{ft("search-locate")}</span>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </NScrollbar>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       ),
       onAfterLeave: () => {
         searchValue.value = ""
         cards.value = []
+        displayCards.value = []
         currentIndex.value = 0
         modal.destroyAll()
         isOpen.value = false
