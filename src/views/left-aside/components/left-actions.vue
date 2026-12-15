@@ -17,11 +17,11 @@
           :component="DocumentImport"
         />
         <span
-          :class="[
-            layoutStore.isLeftCollapsed ? 'animate-hide' : 'animate-show',
-          ]"
+          class="grid grid-cols-[1fr] transition-[grid-template-columns,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsed=true]/side:grid-cols-[0fr] group-data-[collapsed=true]/side:opacity-0"
         >
-          {{ ft("import") }}
+          <span class="overflow-hidden whitespace-nowrap">
+            {{ ft("import") }}
+          </span>
         </span>
       </n-button>
     </popoverWrapper>
@@ -42,11 +42,11 @@
           :component="DocumentExport"
         />
         <span
-          :class="[
-            layoutStore.isLeftCollapsed ? 'animate-hide' : 'animate-show',
-          ]"
+          class="grid grid-cols-[1fr] transition-[grid-template-columns,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsed=true]/side:grid-cols-[0fr] group-data-[collapsed=true]/side:opacity-0"
         >
-          {{ ft("export") }}
+          <span class="overflow-hidden whitespace-nowrap">
+            {{ ft("export") }}
+          </span>
         </span>
       </n-button>
     </popoverWrapper>
@@ -68,11 +68,11 @@
           :component="CloudDataOps"
         />
         <span
-          :class="[
-            layoutStore.isLeftCollapsed ? 'animate-hide' : 'animate-show',
-          ]"
+          class="grid grid-cols-[1fr] transition-[grid-template-columns,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsed=true]/side:grid-cols-[0fr] group-data-[collapsed=true]/side:opacity-0"
         >
-          {{ ft("sync") }}
+          <span class="overflow-hidden whitespace-nowrap">
+            {{ ft("sync") }}
+          </span>
         </span>
       </n-button>
     </popoverWrapper>

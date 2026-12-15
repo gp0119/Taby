@@ -36,8 +36,7 @@
         </n-button>
       </popoverWrapper>
       <div
-        class="select-none overflow-hidden"
-        :class="[layoutStore.isLeftCollapsed ? 'animate-hide' : 'animate-show']"
+        class="select-none text-ellipsis transition-[opacity,transform] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsed=true]/side:-translate-x-1 group-data-[collapsed=true]/side:opacity-0"
       >
         {{ item.title }}
       </div>

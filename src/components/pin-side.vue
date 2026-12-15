@@ -1,6 +1,7 @@
 <template>
   <div
-    class="fixed bottom-0 top-0 z-10 h-full translate-x-0 rounded-xl bg-body-color transition-[width,padding,transform] duration-100 ease-in-out"
+    class="group/side fixed bottom-0 top-0 z-10 h-full translate-x-0 rounded-xl bg-body-color transition-[width,padding,transform,box-shadow] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+    :data-collapsed="isCollapsed ? 'true' : 'false'"
     :class="[
       side === 'left' ? 'left-0' : 'right-0',
       mode === 'hover' && hoverActive ? 'shadow-collection-shadow' : '',
@@ -16,14 +17,14 @@
       @mouseenter="handleMouseAction('enter')"
     >
       <div
-        class="relative isolate flex-1 overflow-y-hidden rounded-xl before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-xl before:bg-card-color before:transition-opacity before:duration-300 before:ease-in-out before:content-['']"
+        class="relative isolate flex-1 overflow-y-hidden rounded-xl before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-xl before:bg-card-color before:transition-opacity before:duration-[220ms] before:ease-[cubic-bezier(0.22,1,0.36,1)] before:content-['']"
         :class="isCollapsed ? 'before:opacity-0' : 'before:opacity-100'"
       >
         <slot />
       </div>
       <div
         v-if="$slots.footer"
-        class="relative isolate rounded-xl p-[13px] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-xl before:bg-card-color before:transition-opacity before:duration-300 before:ease-in-out before:content-['']"
+        class="relative isolate rounded-xl p-[13px] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-xl before:bg-card-color before:transition-opacity before:duration-[220ms] before:ease-[cubic-bezier(0.22,1,0.36,1)] before:content-['']"
         :class="isCollapsed ? 'before:opacity-0' : 'before:opacity-100'"
       >
         <slot name="footer" />
@@ -95,4 +96,8 @@ const handleMouseAction = debounce((type: "enter" | "leave") => {
     }
   }
 }, 120)
+
+onUnmounted(() => {
+  handleMouseAction.cancel()
+})
 </script>

@@ -7,36 +7,37 @@
     >
       <Logo />
     </a>
-    <PopoverWrapper :message="ft('add', 'space')">
-      <n-button
-        quaternary
-        :focusable="false"
-        size="small"
-        class="mobile-manage-action ml-3 w-[28px]"
-        :class="[layoutStore.isLeftCollapsed ? 'animate-hide' : 'animate-show']"
-        :aria-label="ft('add', 'space')"
-        @click="emit('add-space')"
-      >
-        <template #icon>
-          <n-icon
-            :component="Add"
-            size="24"
-            class="[&_svg]:stroke-current [&_svg]:stroke-[0.5px]"
-          />
-        </template>
-      </n-button>
-    </PopoverWrapper>
+    <div
+      class="mobile-manage-action ml-3 transition-[opacity,transform] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[collapsed=true]/side:pointer-events-none group-data-[collapsed=true]/side:scale-90 group-data-[collapsed=true]/side:opacity-0"
+    >
+      <PopoverWrapper :message="ft('add', 'space')">
+        <n-button
+          quaternary
+          :focusable="false"
+          size="small"
+          class="w-[28px]"
+          :aria-label="ft('add', 'space')"
+          @click="emit('add-space')"
+        >
+          <template #icon>
+            <n-icon
+              :component="Add"
+              size="24"
+              class="[&_svg]:stroke-current [&_svg]:stroke-[0.5px]"
+            />
+          </template>
+        </n-button>
+      </PopoverWrapper>
+    </div>
   </div>
 </template>
 
 <script setup lang="tsx">
-import { useLayoutStore } from "@/store/layout"
 import { Add } from "@vicons/carbon"
 import { useHelpi18n } from "@/hooks/useHelpi18n"
 import PopoverWrapper from "@/components/popover-wrapper.vue"
 import Logo from "@/components/logo.vue"
 
-const layoutStore = useLayoutStore()
 const { ft } = useHelpi18n()
 const emit = defineEmits<{
   (e: "add-space"): void

@@ -26,8 +26,10 @@ export const useLayoutStore = defineStore("Layout", () => {
   const onUpdateLayoutMode = (mode: layoutMode, side: "left" | "right") => {
     if (side === "left") {
       leftLayoutMode.value = mode
+      leftLayoutHovering.value = false
     } else {
       rightLayoutMode.value = mode
+      rightLayoutHovering.value = false
     }
   }
 

@@ -25,7 +25,7 @@
       </template>
     </pinSide>
     <main
-      class="taby-main min-w-0 flex-1 rounded-xl bg-content-color"
+      class="taby-main min-w-0 flex-1 rounded-xl bg-content-color transition-[margin] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
       :style="{
         marginLeft:
           layoutStore.leftLayoutMode === 'collapse' ||

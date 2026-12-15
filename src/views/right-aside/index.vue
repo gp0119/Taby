@@ -27,12 +27,8 @@
         @check="onHandleCheckbox"
       />
       <div
-        v-else-if="
-          tabs[activeWindowId] &&
-          isEmpty(tabs[activeWindowId]) &&
-          !layoutStore.isRightCollapsed
-        "
-        class="flex-nowrap whitespace-nowrap py-3 text-center font-thin text-text-secondary"
+        v-else-if="tabs[activeWindowId] && isEmpty(tabs[activeWindowId])"
+        class="flex-nowrap overflow-hidden whitespace-nowrap py-3 text-center font-thin text-text-secondary transition-opacity duration-200 ease-out group-data-[collapsed=true]/side:pointer-events-none group-data-[collapsed=true]/side:opacity-0"
       >
         {{ ft("no-tabs") }}
       </div>
@@ -55,7 +51,6 @@ import { useBatchCardStore } from "@/store/batch-card"
 import BatchTabAction from "./components/batch-tab-action.vue"
 import { useDraggableStore } from "@/store/draggable"
 import { useDuplicateCardStore } from "@/store/duplicate-card"
-import { useLayoutStore } from "@/store/layout"
 import WindowIconWrapper from "./components/window-icon-wrapper.vue"
 import { useHelpi18n } from "@/hooks/useHelpi18n"
 import { isNewTabPage } from "@/utils"
@@ -66,7 +61,6 @@ import { useShortcutHotkeys } from "@/hooks/useShortcutHotkeys"
 import { useDeleteDialog } from "@/hooks/useDeleteDialog.tsx"
 
 const { ft } = useHelpi18n()
-const layoutStore = useLayoutStore()
 const draggableStore = useDraggableStore()
 const duplicateCardStore = useDuplicateCardStore()
 const {

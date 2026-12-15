@@ -9,6 +9,7 @@
     item-key="id"
     :data-windowid="windowId"
     class="aside-card-wrapper flex h-full flex-col gap-3"
+    :class="{ 'is-collapsed': layoutStore.isRightCollapsed }"
     ghost-class="sortable-ghost-dashed-border"
     :disabled="layoutStore.isRightCollapsed"
     @end="onDragEnd"
@@ -90,6 +91,13 @@ const onHandleCheckbox = (value: boolean, tab: iCard) => {
 .aside-card-wrapper :deep(.card-title) {
   font-weight: 400;
   font-size: 12px;
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.aside-card-wrapper.is-collapsed :deep(.card-title) {
+  opacity: 0;
+  margin-left: 0;
 }
 .aside-card-wrapper :deep(.more-button) {
   display: none !important;

@@ -155,11 +155,6 @@ body {
     transform: translateX(0);
   }
 
-  html.web .mobile-left-aside .animate-hide {
-    animation: none !important;
-    opacity: 1 !important;
-  }
-
   html.web .taby-main {
     width: 100%;
     margin-inline: 0 !important;
