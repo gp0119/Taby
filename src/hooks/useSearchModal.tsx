@@ -76,8 +76,11 @@ export const useSearchModal = () => {
     listHeight.value = entry.borderBoxSize[0].blockSize
   })
 
+  // 输入法组字时的按键用于上屏或选字；Safari 上屏回车的 isComposing 为 false，需靠 keyCode 229 识别
+  const isImeKey = (e: KeyboardEvent) => e.isComposing || e.keyCode === 229
+
   const stopEnter = useEventListener(document, "keydown", (e) => {
-    if (!isOpen.value) return
+    if (!isOpen.value || isImeKey(e)) return
     if (e.key === "Enter") {
       const card = cards.value[currentIndex.value]
       if (!card) return
@@ -87,7 +90,7 @@ export const useSearchModal = () => {
   })
 
   const stopArrow = useEventListener(document, "keydown", (e) => {
-    if (!isOpen.value) return
+    if (!isOpen.value || isImeKey(e)) return
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault()
       if (currentIndex.value === 0 && e.key === "ArrowUp") {
