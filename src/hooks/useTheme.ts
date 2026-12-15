@@ -81,15 +81,56 @@ export const useTheme = createSharedComposable(() => {
     settingStore.setSetting("theme", value)
   }
 
-  const applyThemeAttribute = (_theme: Theme) => {
-    const root = document.documentElement
-    if (root) {
-      root.dataset.theme = _theme
+  let rafId1: number | null = null
+  let rafId2: number | null = null
+
+  const clearThemeSwitching = () => {
+    if (rafId1 !== null) {
+      cancelAnimationFrame(rafId1)
+      rafId1 = null
+    }
+    if (rafId2 !== null) {
+      cancelAnimationFrame(rafId2)
+      rafId2 = null
     }
   }
 
-  watchEffect(() => {
-    applyThemeAttribute(theme.value)
+  const applyThemeAttribute = (_theme: Theme, disableTransition: boolean) => {
+    const root = document.documentElement
+    if (!root) return
+
+    if (!disableTransition) {
+      root.dataset.theme = _theme
+      return
+    }
+
+    clearThemeSwitching()
+    root.classList.add("theme-switching")
+    root.dataset.theme = _theme
+
+    rafId1 = requestAnimationFrame(() => {
+      rafId1 = null
+      rafId2 = requestAnimationFrame(() => {
+        rafId2 = null
+        root.classList.remove("theme-switching")
+      })
+    })
+  }
+
+  watch(
+    theme,
+    (nextTheme, prevTheme) => {
+      applyThemeAttribute(
+        nextTheme,
+        prevTheme !== undefined && prevTheme !== nextTheme,
+      )
+    },
+    { immediate: true },
+  )
+
+  onScopeDispose(() => {
+    clearThemeSwitching()
+    document.documentElement?.classList.remove("theme-switching")
   })
 
   return {

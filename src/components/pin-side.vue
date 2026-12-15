@@ -1,15 +1,13 @@
 <template>
   <div
-    class="fixed bottom-0 top-0 z-10 h-full translate-x-0 rounded-xl bg-body-color transition-all duration-100 ease-in-out"
+    class="fixed bottom-0 top-0 z-10 h-full translate-x-0 rounded-xl bg-body-color transition-[width,padding,transform] duration-100 ease-in-out"
     :class="[
       side === 'left' ? 'left-0' : 'right-0',
       mode === 'hover' && hoverActive ? 'shadow-collection-shadow' : '',
-      mode === 'collapse' || (mode === 'hover' && !hoverActive)
-        ? 'p-0'
-        : 'px-2',
+      isCollapsed ? 'p-0' : 'px-2',
     ]"
     :style="{
-      width: `${mode === 'collapse' || (mode === 'hover' && !hoverActive) ? collapsedWidth : width}px`,
+      width: `${isCollapsed ? collapsedWidth : width}px`,
     }"
     @mouseleave="handleMouseAction('leave')"
   >
@@ -18,23 +16,15 @@
       @mouseenter="handleMouseAction('enter')"
     >
       <div
-        class="flex-1 overflow-y-hidden rounded-xl transition-colors duration-300 ease-in-out"
-        :class="[
-          !(mode === 'collapse' || (mode === 'hover' && !hoverActive))
-            ? 'bg-card-color'
-            : 'bg-transparent',
-        ]"
+        class="relative isolate flex-1 overflow-y-hidden rounded-xl before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-xl before:bg-card-color before:transition-opacity before:duration-300 before:ease-in-out before:content-['']"
+        :class="isCollapsed ? 'before:opacity-0' : 'before:opacity-100'"
       >
         <slot />
       </div>
       <div
         v-if="$slots.footer"
-        class="rounded-xl p-[13px] transition-colors duration-300 ease-in-out"
-        :class="[
-          !(mode === 'collapse' || (mode === 'hover' && !hoverActive))
-            ? 'bg-card-color'
-            : 'bg-transparent',
-        ]"
+        class="relative isolate rounded-xl p-[13px] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-xl before:bg-card-color before:transition-opacity before:duration-300 before:ease-in-out before:content-['']"
+        :class="isCollapsed ? 'before:opacity-0' : 'before:opacity-100'"
       >
         <slot name="footer" />
       </div>
@@ -80,6 +70,10 @@ const emit = defineEmits<{
 
 const canHover = useCanHover()
 const hoverActive = computed(() => canHover.value && props.hovering)
+const isCollapsed = computed(
+  () =>
+    props.mode === "collapse" || (props.mode === "hover" && !hoverActive.value),
+)
 let openPopconfirms = 0
 let pointerInside = false
 

@@ -110,6 +110,12 @@ html {
   background: var(--bodyBg);
 }
 
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
 body {
   overflow: hidden;
 }
