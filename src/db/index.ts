@@ -421,6 +421,18 @@ class DataManager {
         a.title.length - b.title.length,
     )
 
+    return this.withFavicons(cards)
+  }
+
+  // 按 ids 顺序返回，已删除的卡片会被跳过
+  async getCardsByIds(ids: number[]) {
+    const cards = (await db.cards.bulkGet(ids)).filter(
+      (card): card is Card => card !== undefined,
+    )
+    return this.withFavicons(cards)
+  }
+
+  private async withFavicons(cards: Card[]) {
     const faviconIds: number[] = cards
       .map((card) => card.faviconId)
       .filter((id): id is number => id !== undefined)

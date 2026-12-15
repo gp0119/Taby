@@ -102,6 +102,7 @@ export default {
   search: "Search",
   "search-placeholder": "Please enter title or link",
   "search-open": "Open",
+  "frequent-sites": "Frequent sites",
   "search-locate": "Locate",
   "sync-with-gist": "Sync with Gist",
   next: "Next",

@@ -5,10 +5,16 @@ import { debounce } from "lodash-es"
 import { Card } from "@/type"
 import Favicon from "@/components/favicon.vue"
 import { SearchOutline } from "@vicons/ionicons5"
-import { useEventListener, useResizeObserver } from "@vueuse/core"
+import {
+  useEventListener,
+  useLocalStorage,
+  useResizeObserver,
+} from "@vueuse/core"
 import { hasExtensionTabs } from "@/utils/platform"
 import { openWebUrl, splitHighlightedText } from "@/utils/web"
 import { useSpacesStore } from "@/store/spaces"
+
+const FREQUENT_LIMIT = 10
 
 export const useSearchModal = () => {
   const searchValue = ref("")
@@ -19,18 +25,48 @@ export const useSearchModal = () => {
   // 结果清空时保留旧条目，等高度收起动画结束再移除；高亮词随条目一起更新
   const displayCards = ref<Card[]>([])
   const highlightQuery = ref("")
-  const searchCardsFromDb = debounce(async () => {
+  // 没有搜索词时展示常用网站，按打开次数排序
+  const frequentRecords = useLocalStorage<
+    { id: number; count: number; lastUsed: number }[]
+  >("search-frequent-cards", [])
+
+  function recordFrequent(cardId: number) {
+    const prev = frequentRecords.value.find((r) => r.id === cardId)
+    const rest = frequentRecords.value.filter((r) => r.id !== cardId)
+    // 新网站挤掉排在最后的一个，否则次数为 1 的新网站永远进不来
+    if (!prev) rest.splice(FREQUENT_LIMIT - 1)
+    frequentRecords.value = [
+      ...rest,
+      { id: cardId, count: (prev?.count ?? 0) + 1, lastUsed: Date.now() },
+    ].sort((a, b) => b.count - a.count || b.lastUsed - a.lastUsed)
+  }
+
+  async function getFrequentCards() {
+    const result = await dataManager.getCardsByIds(
+      frequentRecords.value.map((r) => r.id),
+    )
+    if (result.length < frequentRecords.value.length) {
+      const ids = new Set(result.map((card) => card.id))
+      frequentRecords.value = frequentRecords.value.filter((r) => ids.has(r.id))
+    }
+    return result
+  }
+
+  async function loadCards() {
     const query = searchValue.value
-    const result = (await dataManager.getCardsByTitleOrUrl(
-      query,
-    )) as unknown as Card[]
+    const result = (
+      query
+        ? await dataManager.getCardsByTitleOrUrl(query)
+        : await getFrequentCards()
+    ) as Card[]
     currentIndex.value = 0
     cards.value = result
     if (result.length) {
       displayCards.value = result
       highlightQuery.value = query
     }
-  }, 300)
+  }
+  const searchCardsFromDb = debounce(loadCards, 300)
   const { ft } = useHelpi18n()
   const spacesStore = useSpacesStore()
   const modKey = /Mac/i.test(navigator.userAgent) ? "⌘" : "Ctrl"
@@ -101,6 +137,7 @@ export const useSearchModal = () => {
 
   async function onHandleClick(child: any) {
     modal.destroyAll()
+    recordFrequent(child.id)
     if (!hasExtensionTabs()) {
       openWebUrl(child.url)
       return
@@ -183,7 +220,16 @@ export const useSearchModal = () => {
               {displayCards.value.length > 0 && (
                 <>
                   <div class="mr-4 mt-3 border-t" />
-                  <NScrollbar class="mt-3 max-h-[500px] pr-4">
+                  {!highlightQuery.value && (
+                    <div class="mt-3 px-3 text-xs text-text-secondary">
+                      {ft("frequent-sites")}
+                    </div>
+                  )}
+                  <NScrollbar
+                    class={`max-h-[500px] pr-4 ${
+                      highlightQuery.value ? "mt-3" : "mt-1.5"
+                    }`}
+                  >
                     {displayCards.value.map((card, index) => {
                       const active = currentIndex.value === index
                       return (
@@ -259,6 +305,7 @@ export const useSearchModal = () => {
       },
     })
     isOpen.value = true
+    loadCards()
   }
 
   const closeModal = () => {
