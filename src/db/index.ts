@@ -391,6 +391,36 @@ class DataManager {
       )
       .toArray()
 
+    // 完全相等 4 > 开头 3 > 单词开头 2 > 中间包含 1
+    const positionScore = (text?: string) => {
+      if (!text) return 0
+      const lower = text.toLowerCase()
+      const first = lower.indexOf(searchText)
+      if (first === -1) return 0
+      if (lower === searchText) return 4
+      if (first === 0) return 3
+      for (let i = first; i !== -1; i = lower.indexOf(searchText, i + 1)) {
+        if (/[^\p{L}\p{N}]/u.test(lower[i - 1])) return 2
+      }
+      return 1
+    }
+    const matchScore = (card: Card) => {
+      const url = card.url.replace(/^\w+:\/\/(www\.)?/i, "")
+      const domain = url.split(/[/?#]/)[0].toLowerCase()
+      return (
+        positionScore(card.title) * 3 +
+        positionScore(url) * 2 +
+        (domain.includes(searchText) ? 2 : 0) +
+        positionScore(card.description)
+      )
+    }
+    const scores = new Map(cards.map((card) => [card.id, matchScore(card)]))
+    cards.sort(
+      (a, b) =>
+        scores.get(b.id)! - scores.get(a.id)! ||
+        a.title.length - b.title.length,
+    )
+
     const faviconIds: number[] = cards
       .map((card) => card.faviconId)
       .filter((id): id is number => id !== undefined)
