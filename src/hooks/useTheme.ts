@@ -120,10 +120,7 @@ export const useTheme = createSharedComposable(() => {
   watch(
     theme,
     (nextTheme, prevTheme) => {
-      applyThemeAttribute(
-        nextTheme,
-        prevTheme !== undefined && prevTheme !== nextTheme,
-      )
+      applyThemeAttribute(nextTheme, prevTheme !== undefined)
     },
     { immediate: true },
   )
