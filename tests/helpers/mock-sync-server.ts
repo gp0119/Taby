@@ -14,6 +14,8 @@ export class MockWebdavServer {
   private putCounts = new Map<string, number>()
   private revision = 0
   public port = 0
+  public statCount = 0
+  public sendPutEtag = true
 
   private normalizePath(urlPath: string): string {
     const clean = decodeURIComponent(urlPath.split("?")[0] || "/")
@@ -76,7 +78,8 @@ export class MockWebdavServer {
           const lastmod = new Date().toUTCString()
           this.files.set(key, { content: body, etag, lastmod })
           this.putCounts.set(key, (this.putCounts.get(key) ?? 0) + 1)
-          res.writeHead(201, { ETag: etag, "Last-Modified": lastmod })
+          if (this.sendPutEtag) res.setHeader("ETag", etag)
+          res.writeHead(201, { "Last-Modified": lastmod })
           res.end()
           return
         }
@@ -89,6 +92,7 @@ export class MockWebdavServer {
         }
 
         if (method === "PROPFIND") {
+          this.statCount++
           const entry = this.files.get(key)
           if (!entry) {
             res.writeHead(404)

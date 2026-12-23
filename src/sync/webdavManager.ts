@@ -102,9 +102,9 @@ class WebdavManager {
     )
   }
 
-  // WebDAV 库已去掉引号；同步变更检测使用弱比较，忽略 W/ 前缀。
+  // PUT 返回带引号的原始 ETag，stat 已去掉引号。两种来源统一做弱比较。
   private normalizeEtag(etag: string): string {
-    return etag.replace(/^W\//, "")
+    return etag.trim().replace(/^W\//, "").replace(/^"|"$/g, "")
   }
 
   async clearSyncedRemoteState() {
@@ -214,12 +214,22 @@ class WebdavManager {
       updatedAt,
       data: this.normalizeData(data),
     }
-    await client.putFileContents(filePath, JSON.stringify(payload), {
-      overwrite: true,
+    const response = await client.customRequest(filePath, {
+      method: "PUT",
+      data: JSON.stringify(payload),
       headers: {
         "Content-Type": "application/json",
       },
     })
+    const etag = this.normalizeEtag(response.headers.get("ETag") ?? "")
+    if (etag) {
+      await this.saveSyncedRemoteState(
+        this.normalizeDate(response.headers.get("Last-Modified")) || updatedAt,
+        etag,
+      )
+      return this.URL
+    }
+    // 部分服务不返回 ETag，或未通过 CORS 暴露该响应头。
     try {
       const stat = await this.statFile(client, filePath)
       await this.saveSyncedRemoteState(
