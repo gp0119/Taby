@@ -1,7 +1,11 @@
 import { useLocalStorage } from "@vueuse/core"
 import { defineStore } from "pinia"
 import type { iSetting } from "@/type"
-import { DEFAULT_SHORTCUT_SETTINGS } from "@/utils/constants"
+import {
+  DEFAULT_SHORTCUT_SETTINGS,
+  DEFAULT_SYNC_INTERVAL_MINUTES,
+  SYNC_INTERVAL_MINUTES,
+} from "@/utils/constants"
 import syncManager from "@/sync/syncManager"
 import { useI18n } from "vue-i18n"
 import { hasExtensionLocalStorage } from "@/utils/platform"
@@ -15,9 +19,11 @@ export const useSettingStore = defineStore("Setting", () => {
     rememberScrollPosition: false,
     openCardsInGroup: false,
     hideRightClickMenu: false,
-    saveAfterOperationTime: 5,
+    saveAfterOperationTime: DEFAULT_SYNC_INTERVAL_MINUTES,
     shortcutSettings: { ...DEFAULT_SHORTCUT_SETTINGS },
   })
+
+  setting.value.saveAfterOperationTime ??= DEFAULT_SYNC_INTERVAL_MINUTES
 
   // 主题跟随系统是默认行为；旧版本中显式选择的浅色/深色会保留。
   if (!["system", "light", "dark"].includes(setting.value.theme)) {
@@ -54,7 +60,11 @@ export const useSettingStore = defineStore("Setting", () => {
   watchEffect(async () => {
     if (!hasExtensionLocalStorage()) return
     const hideRightClickMenu = setting.value.hideRightClickMenu
-    await chrome.storage.local.set({ hideRightClickMenu })
+    const syncIntervalMinutes = setting.value.saveAfterOperationTime
+    await chrome.storage.local.set({
+      hideRightClickMenu,
+      [SYNC_INTERVAL_MINUTES]: syncIntervalMinutes,
+    })
   })
 
   watchEffect(() => {

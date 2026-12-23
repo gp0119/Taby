@@ -281,6 +281,7 @@ import {
   testWebdavConnection,
 } from "@/sync/webdavConfig.ts"
 import type { WebdavProtocol } from "@/sync/webdavConfig.ts"
+import { isSyncDataCorruptionError } from "@/sync/validateSyncData.ts"
 import { useDeleteDialog } from "@/hooks/useDeleteDialog.tsx"
 import PopoverWrapper from "@/components/popover-wrapper.vue"
 import Gitee from "@/components/gitee.vue"
@@ -601,11 +602,12 @@ const handleTestWebdav = async () => {
   }
 }
 
-const handleUpload = async () => {
-  if (!(await validateForm())) return
+const runManualUpload = async (allowOverwriteCorruptedRemote = false) => {
   try {
     uploadLoading.value = true
-    const result = await syncManager.uploadAll(currentTargets())
+    const result = await syncManager.uploadAll(currentTargets(), {
+      allowOverwriteCorruptedRemote,
+    })
     await persistSuccessfulConfig(result)
     finishSuccessfulOperation("upload", result)
   } catch (err) {
@@ -614,12 +616,29 @@ const handleUpload = async () => {
       finishSuccessfulOperation("download", err.result)
     } else if (err instanceof SyncConflictCancelledError) {
       message.info("已取消上传")
+    } else if (
+      !allowOverwriteCorruptedRemote &&
+      isSyncDataCorruptionError(err)
+    ) {
+      open({
+        title: ft("tips-title"),
+        content:
+          "远端数据格式异常或并非有效的 Taby 备份。继续上传将用本地数据直接覆盖远端内容，确认覆盖吗？",
+        onPositiveClick: async () => {
+          await runManualUpload(true)
+        },
+      })
     } else {
       message.error(formatErrorMessage(ft("fail", "upload"), err))
     }
   } finally {
     uploadLoading.value = false
   }
+}
+
+const handleUpload = async () => {
+  if (!(await validateForm())) return
+  await runManualUpload(false)
 }
 
 const handleDownload = async () => {

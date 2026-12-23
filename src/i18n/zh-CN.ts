@@ -118,9 +118,10 @@ export default {
   "save-confirm": "确定保存 {type} 到 {collection} 吗?",
   "no-duplicate-cards": "没有重复的标签",
   "sync-note-1": "第一次上传无需填写gistId，上传时将自动创建。",
-  "sync-note-2": "编辑后5分钟自动上传。5分钟内再次编辑将重置计时。",
-  "sync-note-3": "每次打开应用时，若有更新将自动下载。",
-  "sync-note-4": "自动更新不支持跨浏览器。",
+  "sync-note-2": "按常规设置中的保存间隔自动上传，再次编辑会重新计时。",
+  "sync-note-3": "Taby 页面可见时，通常每 2 分钟检查一次云端更新。",
+  "sync-note-4":
+    "支持跨浏览器自动同步。请在各浏览器中选择同一服务，并使用相同的 Gist ID 或指向同一个 WebDAV 文件。",
   "web-sync-storage-note": "凭据仅保存在当前浏览器，请使用最小权限 Token。",
   "webdav-cors-note": "WebDAV 服务器必须允许当前网页域名跨域访问。",
   "favicon-tip": "图标支持 base64 格式",

@@ -13,7 +13,8 @@ const protocol =
   typeof location === "undefined" ? "" : location.protocol.toLowerCase()
 
 const detectRuntimePlatform = (): RuntimePlatform => {
-  if (import.meta.env.MODE === "web" || !extensionApi?.runtime?.id) return "web"
+  if (import.meta.env?.MODE === "web" || !extensionApi?.runtime?.id)
+    return "web"
   if (protocol === "moz-extension:" || userAgent.includes("Firefox/")) {
     return "firefox-extension"
   }
@@ -31,10 +32,12 @@ export const isExtension = !isWeb
 
 export const getExtensionApi = () => extensionApi
 
+export const hasLocalStorage = () => typeof localStorage !== "undefined"
 export const hasExtensionRuntime = () => !!extensionApi?.runtime?.id
 export const hasExtensionStorage = () => !!extensionApi?.storage
 export const hasExtensionSyncStorage = () => !!extensionApi?.storage?.sync
 export const hasExtensionLocalStorage = () => !!extensionApi?.storage?.local
+export const hasExtensionAlarms = () => !!extensionApi?.alarms
 export const hasExtensionTabs = () => !!extensionApi?.tabs
 export const hasExtensionWindows = () => !!extensionApi?.windows
 export const hasExtensionTabGroups = () => !!extensionApi?.tabGroups

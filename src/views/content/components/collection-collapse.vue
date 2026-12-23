@@ -71,8 +71,10 @@
               maxlength="20"
               :disabled="isSavingTitle"
               :placeholder="ft('placeholder', 'title')"
-              @keydown.enter="!$event.isComposing && onSaveTitle()"
-              @keyup.esc="spacesStore.stopEditingCollection"
+              @keydown.enter="!isImeKey($event) && onSaveTitle()"
+              @keydown.esc="
+                !isImeKey($event) && spacesStore.stopEditingCollection()
+              "
             />
             <n-button
               size="small"
@@ -178,6 +180,7 @@ import { hasExtensionTabs, isWeb } from "@/utils/platform"
 import { useMediaQuery, useMutationObserver } from "@vueuse/core"
 import { DRAFT_COLLECTION_ID } from "@/utils/constants"
 import { useCanHover } from "@/hooks/useCanHover"
+import { isImeKey } from "@/utils/is"
 import { openWebUrls } from "@/utils/web"
 import { useMessage } from "naive-ui"
 import type { InputInst } from "naive-ui"

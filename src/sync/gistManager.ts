@@ -1,24 +1,52 @@
-import { validateSyncData } from "@/sync/validateSyncData"
-import { SyncData } from "@/type.ts"
 import {
+  SyncDataValidationError,
+  validateSyncData,
+} from "@/sync/validateSyncData"
+import {
+  hasPartialPatchDivergence,
+  SYNC_DATA_TABLES,
+  SyncPartialPatchDivergedError,
+} from "@/sync/syncDiff.ts"
+import type { UploadDataOptions } from "@/sync/syncProvider.ts"
+import type { SyncData } from "@/type.ts"
+import {
+  ENABLE_GIST_GZIP_UPLOAD,
   GITHUB_API,
   GITEE_API,
   SYNC_LAST_REMOTE_UPDATED_AT,
   SYNC_LAST_ETAG,
 } from "@/utils/constants.ts"
 import type { GistConfig } from "@/sync/syncConfig.ts"
-import { compressToUTF16, decompressFromUTF16 } from "lz-string"
+import {
+  getSyncStateItem,
+  removeSyncStateItems,
+  setSyncStateItem,
+} from "@/sync/syncStateStorage.ts"
+import {
+  compressGzipBase64,
+  decompressGzipBase64,
+  isGzipBase64,
+} from "@/sync/compression.ts"
+import LZString from "lz-string"
+
+const { compressToUTF16, decompressFromUTF16 } = LZString
+
+interface GistRawFile {
+  content?: string
+  truncated?: boolean
+  raw_url?: string
+}
 
 interface GistRawResponse {
   id?: string
   description?: string
   updated_at?: string
   files: {
-    spaces?: { content: string }
-    collections?: { content: string }
-    labels?: { content: string }
-    cards?: { content: string }
-    favicons?: { content: string }
+    spaces?: GistRawFile
+    collections?: GistRawFile
+    labels?: GistRawFile
+    cards?: GistRawFile
+    favicons?: GistRawFile
   }
 }
 
@@ -28,7 +56,7 @@ class GistManager {
   constructor(
     private readonly config: GistConfig,
     private readonly onGistIdChange?: (gistId: string) => void | Promise<void>,
-    private readonly ignoreSyncedRemoteState = false,
+    private ignoreSyncedRemoteState = false,
   ) {
     this.gistId = config.gistId
   }
@@ -49,35 +77,44 @@ class GistManager {
     return `${key}:${this.config.type}`
   }
 
+  getTargetKey(): string {
+    return this.GIST_ID ? `${this.config.type}:${this.GIST_ID}` : ""
+  }
+
   // 上次同步看到的远端 updated_at（ISO 字符串）。读取用于冲突检测。
-  getLastRemoteUpdatedAt(): string {
+  async getLastRemoteUpdatedAt(): Promise<string> {
     if (this.ignoreSyncedRemoteState) return ""
-    return (
-      localStorage.getItem(this.getStateKey(SYNC_LAST_REMOTE_UPDATED_AT)) || ""
-    )
+    return await getSyncStateItem(this.getStateKey(SYNC_LAST_REMOTE_UPDATED_AT))
   }
 
-  getLastEtag(): string {
+  async getLastEtag(): Promise<string> {
     if (this.ignoreSyncedRemoteState) return ""
-    return localStorage.getItem(this.getStateKey(SYNC_LAST_ETAG)) || ""
+    return await getSyncStateItem(this.getStateKey(SYNC_LAST_ETAG))
   }
 
-  // 在我们成功 push/pull 后调用，记录此时已知的远端版本，作为下次冲突检测的基准
-  private saveSyncedRemoteState(updatedAt?: string, etag?: string) {
+  // 在我们成功 push/pull 后调用，记录此时已知的远端版本，作为下次冲突检测的基准。
+  // 保留原始 ETag（包含 W/ 前缀）：Gitee 服务端对 If-None-Match 做字面匹配，去掉 W/ 会导致无法命中 304。
+  private async saveSyncedRemoteState(updatedAt?: string, etag?: string) {
     if (updatedAt) {
-      localStorage.setItem(
+      await setSyncStateItem(
         this.getStateKey(SYNC_LAST_REMOTE_UPDATED_AT),
         updatedAt,
       )
     }
     if (etag) {
-      localStorage.setItem(this.getStateKey(SYNC_LAST_ETAG), etag)
+      await setSyncStateItem(this.getStateKey(SYNC_LAST_ETAG), etag)
+    }
+    // 本次已建立可信远端版本，解除切换目标时的忽略标记，确保随后保存 Base 能读到最新版本号
+    if (updatedAt || etag) {
+      this.ignoreSyncedRemoteState = false
     }
   }
 
-  clearSyncedRemoteState() {
-    localStorage.removeItem(this.getStateKey(SYNC_LAST_REMOTE_UPDATED_AT))
-    localStorage.removeItem(this.getStateKey(SYNC_LAST_ETAG))
+  async clearSyncedRemoteState() {
+    await removeSyncStateItems([
+      this.getStateKey(SYNC_LAST_REMOTE_UPDATED_AT),
+      this.getStateKey(SYNC_LAST_ETAG),
+    ])
   }
 
   private buildHeaders(
@@ -139,68 +176,116 @@ class GistManager {
     return data as T
   }
 
-  private buildFiles(data: Partial<SyncData>) {
-    const files: { [key: string]: { content: string } } = {}
-    Object.entries(data).forEach(([key, value]) => {
-      if (value) {
-        files[key] = { content: compressToUTF16(JSON.stringify(value)) }
-      }
-    })
+  private async buildFiles(data: Partial<SyncData>, method: "POST" | "PATCH") {
+    const files: Record<string, { content: string }> = {}
+    for (const key of SYNC_DATA_TABLES) {
+      const rows = data[key]
+      // 新建时省略空表，更新时必须发送空数组才能清空远端旧数据。
+      if (!rows || (method === "POST" && !rows.length)) continue
+      const json = JSON.stringify(rows)
+      const content = ENABLE_GIST_GZIP_UPLOAD
+        ? await compressGzipBase64(json)
+        : compressToUTF16(json)
+      files[key] = { content }
+    }
     return files
   }
 
-  private parseFiles(files: GistRawResponse["files"]): SyncData {
-    const data = {
-      spaces: this.parseCompressed(files?.spaces?.content),
-      collections: this.parseCompressed(files?.collections?.content),
-      labels: this.parseCompressed(files?.labels?.content),
-      cards: this.parseCompressed(files?.cards?.content),
-      favicons: this.parseCompressed(files?.favicons?.content),
+  private async resolveFileContent(
+    file?: GistRawFile,
+  ): Promise<string | undefined> {
+    if (!file) return undefined
+    if (!file.truncated) {
+      if (typeof file.content !== "string") {
+        throw new SyncDataValidationError("Gist file content is missing")
+      }
+      return file.content
     }
-    if (!files?.spaces) throw new Error("Missing sync spaces file")
+    if (!file.raw_url) {
+      throw new Error("Gist file is truncated and missing raw_url")
+    }
+    const response = await fetch(file.raw_url)
+    if (!response.ok) {
+      throw new Error(`Failed to fetch truncated Gist file: ${response.status}`)
+    }
+    return await response.text()
+  }
+
+  private async parseFiles(files: GistRawResponse["files"]): Promise<SyncData> {
+    if (!files?.spaces)
+      throw new SyncDataValidationError("Missing sync spaces file")
+    const [spacesRaw, collectionsRaw, labelsRaw, cardsRaw, faviconsRaw] =
+      await Promise.all([
+        this.resolveFileContent(files.spaces),
+        this.resolveFileContent(files.collections),
+        this.resolveFileContent(files.labels),
+        this.resolveFileContent(files.cards),
+        this.resolveFileContent(files.favicons),
+      ])
+    const [spaces, collections, labels, cards, favicons] = await Promise.all([
+      this.parseCompressed(spacesRaw),
+      this.parseCompressed(collectionsRaw),
+      this.parseCompressed(labelsRaw),
+      this.parseCompressed(cardsRaw),
+      this.parseCompressed(faviconsRaw),
+    ])
+    const data = { spaces, collections, labels, cards, favicons }
     validateSyncData(data)
     return data
   }
 
   async createGist(data: SyncData) {
-    const files: { [key: string]: { content: string } } = {}
-    if (data.spaces?.length)
-      files.spaces = { content: compressToUTF16(JSON.stringify(data.spaces)) }
-    if (data.collections?.length)
-      files.collections = {
-        content: compressToUTF16(JSON.stringify(data.collections)),
-      }
-    if (data.cards?.length)
-      files.cards = { content: compressToUTF16(JSON.stringify(data.cards)) }
-    if (data.labels?.length)
-      files.labels = { content: compressToUTF16(JSON.stringify(data.labels)) }
-    if (data.favicons?.length)
-      files.favicons = {
-        content: compressToUTF16(JSON.stringify(data.favicons)),
-      }
-
+    const files = await this.buildFiles(data, "POST")
     const { response, data: body } = await this.rawRequest({
       endpoint: "/gists",
       method: "POST",
       body: { description: "Taby Backup", public: false, files },
     })
     const etag = response.headers.get("ETag") ?? undefined
-    this.saveSyncedRemoteState(body?.updated_at, etag)
+    await this.saveSyncedRemoteState(body?.updated_at, etag)
     return body.id as string
   }
 
-  async updateGist(data: Partial<SyncData>) {
+  async updateGist(data: Partial<SyncData>, options?: UploadDataOptions) {
     if (!this.GIST_ID) {
       throw new Error("未设置 Gist ID")
     }
-    const files = this.buildFiles(data)
+    const files = await this.buildFiles(data, "PATCH")
+    if (Object.keys(files).length === 0) return
     const { response, data: body } = await this.rawRequest({
       endpoint: `/gists/${this.GIST_ID}`,
       method: "PATCH",
       body: { files },
     })
+
+    const isPartialPatch =
+      options?.expectedFullData !== undefined &&
+      SYNC_DATA_TABLES.some((table) => data[table] === undefined)
+
+    if (isPartialPatch) {
+      if (!body?.files) {
+        throw new SyncPartialPatchDivergedError()
+      }
+      let remoteAfterPatch: SyncData
+      try {
+        remoteAfterPatch = await this.parseFiles(body.files)
+      } catch {
+        throw new SyncPartialPatchDivergedError()
+      }
+      if (
+        hasPartialPatchDivergence(
+          data,
+          remoteAfterPatch,
+          options.expectedFullData!,
+        )
+      ) {
+        // 并发期间其它设备修改了未上传的表：不提交新 ETag/updatedAt，交由上层重新检测并三方合并
+        throw new SyncPartialPatchDivergedError()
+      }
+    }
+
     const etag = response.headers.get("ETag") ?? undefined
-    this.saveSyncedRemoteState(body?.updated_at, etag)
+    await this.saveSyncedRemoteState(body?.updated_at, etag)
     return body
   }
 
@@ -215,7 +300,7 @@ class GistManager {
     if (!this.GIST_ID) {
       throw new Error("未设置 Gist ID")
     }
-    const lastEtag = this.getLastEtag()
+    const lastEtag = await this.getLastEtag()
     const extraHeaders: Record<string, string> = {}
     if (lastEtag && !options.forceRead) extraHeaders["If-None-Match"] = lastEtag
 
@@ -232,7 +317,7 @@ class GistManager {
       notModified: false,
       updatedAt: body?.updated_at,
       etag: response.headers.get("ETag") ?? undefined,
-      data: this.parseFiles(body.files),
+      data: await this.parseFiles(body.files),
     }
   }
 
@@ -241,26 +326,43 @@ class GistManager {
   }
 
   // 由 syncManager 在用户解决冲突后调用，把已知的远端版本提升到给定值
-  commitSyncedRemoteState(updatedAt?: string, etag?: string) {
-    this.saveSyncedRemoteState(updatedAt, etag)
+  async commitSyncedRemoteState(updatedAt?: string, etag?: string) {
+    await this.saveSyncedRemoteState(updatedAt, etag)
   }
 
-  private parseCompressed(content: string | undefined): any[] {
+  private async parseCompressed(content: string | undefined): Promise<any[]> {
     if (content === undefined) return []
-    const decompressed = decompressFromUTF16(content)
-    if (!decompressed) throw new Error("Invalid compressed sync file")
-    const data: unknown = JSON.parse(decompressed)
+    let decompressed: string | null
+    try {
+      decompressed = isGzipBase64(content)
+        ? await decompressGzipBase64(content)
+        : decompressFromUTF16(content)
+    } catch (err) {
+      throw new SyncDataValidationError(
+        `Invalid compressed sync file: ${err instanceof Error ? err.message : String(err)}`,
+      )
+    }
+    if (!decompressed)
+      throw new SyncDataValidationError("Invalid compressed sync file")
+    let data: unknown
+    try {
+      data = JSON.parse(decompressed)
+    } catch (err) {
+      throw new SyncDataValidationError(
+        `Invalid sync JSON content: ${err instanceof Error ? err.message : String(err)}`,
+      )
+    }
     if (!Array.isArray(data))
-      throw new Error("Invalid sync file: expected an array")
+      throw new SyncDataValidationError("Invalid sync file: expected an array")
     return data
   }
 
-  async uploadData(data: Partial<SyncData>) {
+  async uploadData(data: Partial<SyncData>, options?: UploadDataOptions) {
     if (!this.GIST_ID) {
       this.gistId = await this.createGist(data as SyncData)
       await this.onGistIdChange?.(this.gistId)
     } else {
-      await this.updateGist(data)
+      await this.updateGist(data, options)
     }
     return this.GIST_ID
   }
@@ -294,7 +396,7 @@ class GistManager {
       endpoint: `/gists/${this.GIST_ID}/${version}`,
       method: "GET",
     })
-    return this.parseFiles(res.files)
+    return await this.parseFiles(res.files)
   }
 }
 

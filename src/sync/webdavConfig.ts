@@ -1,3 +1,4 @@
+import { AuthType, createClient } from "webdav"
 import {
   SYNC_WEBDAV_FILENAME,
   SYNC_WEBDAV_FOLDER,
@@ -77,14 +78,16 @@ export const buildWebdavDirectory = (config: WebdavConfig) => {
   }
 }
 
-export const getWebdavConfig = (): WebdavConfig => {
-  const protocol = localStorage.getItem(SYNC_WEBDAV_PROTOCOL)
+export const getWebdavConfig = (
+  storage: Pick<Storage, "getItem"> = localStorage,
+): WebdavConfig => {
+  const protocol = storage.getItem(SYNC_WEBDAV_PROTOCOL)
   return {
     protocol: protocol === "http" ? "http" : "https",
-    host: localStorage.getItem(SYNC_WEBDAV_HOST) || "",
-    port: localStorage.getItem(SYNC_WEBDAV_PORT) || "",
-    folder: localStorage.getItem(SYNC_WEBDAV_FOLDER) || "",
-    filename: localStorage.getItem(SYNC_WEBDAV_FILENAME) || DEFAULT_FILE_NAME,
+    host: storage.getItem(SYNC_WEBDAV_HOST) || "",
+    port: storage.getItem(SYNC_WEBDAV_PORT) || "",
+    folder: storage.getItem(SYNC_WEBDAV_FOLDER) || "",
+    filename: storage.getItem(SYNC_WEBDAV_FILENAME) || DEFAULT_FILE_NAME,
   }
 }
 
@@ -111,7 +114,6 @@ export const testWebdavConnection = async (
     throw new Error("Missing WebDAV host")
   }
 
-  const { AuthType, createClient } = await import("webdav")
   const hasCredentials = !!(credential.username || credential.password)
   const client = createClient(location.baseUrl, {
     authType: hasCredentials ? AuthType.Auto : AuthType.None,

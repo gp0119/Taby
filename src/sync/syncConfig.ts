@@ -102,12 +102,6 @@ export const getGistCapability = (config: GistConfig) => ({
   canDownload: !!(config.accessToken && config.gistId),
 })
 
-export const shouldTryBaselineBootstrap = (
-  targetChanged: boolean,
-  lastSeen: string,
-  remoteUpdatedAt: string,
-) => !targetChanged && !lastSeen && !!remoteUpdatedAt
-
 export const getGistConfig = <T extends GistProviderType>(
   type: T,
   storage: ReadableStorage = localStorage,

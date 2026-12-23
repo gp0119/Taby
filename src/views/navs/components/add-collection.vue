@@ -5,6 +5,7 @@
       :focusable="false"
       size="small"
       class="w-[28px] !shadow-btn-shadow"
+      :aria-label="ft('add', 'collection')"
       @click="onAddCollection"
     >
       <template #icon>

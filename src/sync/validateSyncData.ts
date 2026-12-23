@@ -1,12 +1,24 @@
 import type { SyncData } from "@/type"
 
+export class SyncDataValidationError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "SyncDataValidationError"
+  }
+}
+
+export function isSyncDataCorruptionError(err: unknown): boolean {
+  return err instanceof SyncDataValidationError
+}
+
 export function validateSyncData(value: unknown): asserts value is SyncData {
   if (!value || typeof value !== "object") {
-    throw new Error("Invalid sync data")
+    throw new SyncDataValidationError("Invalid sync data")
   }
   const data = value as SyncData
   const ids = (rows: unknown, table: string) => {
-    if (!Array.isArray(rows)) throw new Error(`Invalid sync table: ${table}`)
+    if (!Array.isArray(rows))
+      throw new SyncDataValidationError(`Invalid sync table: ${table}`)
     const result = new Set<number>()
     for (const row of rows) {
       if (
@@ -18,7 +30,7 @@ export function validateSyncData(value: unknown): asserts value is SyncData {
         (["spaces", "collections", "cards"].includes(table) &&
           !Number.isFinite(row.order))
       ) {
-        throw new Error(`Invalid sync record: ${table}`)
+        throw new SyncDataValidationError(`Invalid sync record: ${table}`)
       }
       result.add(row.id)
     }
@@ -35,7 +47,7 @@ export function validateSyncData(value: unknown): asserts value is SyncData {
       !Array.isArray(collection.labelIds) ||
       !collection.labelIds.every((id) => Number.isSafeInteger(id) && id > 0)
     ) {
-      throw new Error("Invalid sync collection references")
+      throw new SyncDataValidationError("Invalid sync collection references")
     }
   }
   for (const card of data.cards) {
@@ -44,13 +56,13 @@ export function validateSyncData(value: unknown): asserts value is SyncData {
       typeof card.url !== "string" ||
       (card.description !== undefined && typeof card.description !== "string")
     ) {
-      throw new Error("Invalid sync card")
+      throw new SyncDataValidationError("Invalid sync card")
     }
   }
   if (
     data.favicons.some((icon) => typeof icon.url !== "string") ||
     data.labels.some((label) => typeof label.color !== "string")
   ) {
-    throw new Error("Invalid sync favicon or label")
+    throw new SyncDataValidationError("Invalid sync favicon or label")
   }
 }

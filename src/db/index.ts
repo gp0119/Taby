@@ -19,6 +19,23 @@ import { getSafeCardUrl } from "@/utils/web"
 
 type TableName = "spaces" | "collections" | "labels" | "cards" | "favicons"
 
+// 超过 1KB 的 data: 协议图标（多为网页内嵌大体积 base64 PNG/SVG）不同步，
+// 前端 favicon.vue 会自动回退到站点默认图标，显著降低同步体积。
+const MAX_SYNC_DATA_FAVICON_LENGTH = 1024
+
+export function isSyncableFaviconUrl(url: string | undefined): url is string {
+  if (!url) return false
+  const trimmed = url.trim()
+  if (!trimmed) return false
+  if (
+    /^data:/i.test(trimmed) &&
+    trimmed.length > MAX_SYNC_DATA_FAVICON_LENGTH
+  ) {
+    return false
+  }
+  return true
+}
+
 class DataManager {
   private static instance: DataManager
   ORDER_STEP: number
@@ -879,6 +896,7 @@ class DataManager {
   async addFavicon(url: string | undefined, notify = true) {
     if (!url) return
     const _url = url.trim()
+    if (!_url) return
     const result = await db.transaction("rw", db.favicons, async () => {
       const isExist = await db.favicons.where("url").equals(_url).first()
       if (isExist) return isExist.id
@@ -910,6 +928,23 @@ class DataManager {
       const labels = await db.labels.toArray()
       const cards = await db.cards.toArray()
       const favicons = await db.favicons.toArray()
+
+      // 仅导出被卡片引用且体积合规的 favicon，避免孤立图标与超大 base64 data URI 膨胀同步包
+      const validFaviconIds = new Set(
+        favicons
+          .filter((favicon) => isSyncableFaviconUrl(favicon.url))
+          .map((favicon) => favicon.id),
+      )
+      const usedFaviconIds = new Set<number>()
+      cards.forEach((card) => {
+        if (
+          card.faviconId !== undefined &&
+          validFaviconIds.has(card.faviconId)
+        ) {
+          usedFaviconIds.add(card.faviconId)
+        }
+      })
+
       return {
         spaces: spaces.map((space) => ({
           id: space.id,
@@ -931,20 +966,28 @@ class DataManager {
           title: label.title,
           color: label.color,
         })),
-        cards: cards.map((card) => ({
-          id: card.id,
-          title: card.title,
-          url: card.url,
-          order: card.order,
-          faviconId: card.faviconId,
-          description: card.description,
-          collectionId: card.collectionId,
-          createdAt: card.createdAt,
-        })),
-        favicons: favicons.map((favicon) => ({
-          id: favicon.id,
-          url: favicon.url,
-        })),
+        cards: cards.map((card) => {
+          const faviconId =
+            card.faviconId !== undefined && usedFaviconIds.has(card.faviconId)
+              ? card.faviconId
+              : undefined
+          return {
+            id: card.id,
+            title: card.title,
+            url: card.url,
+            order: card.order,
+            ...(faviconId !== undefined && { faviconId }),
+            ...(card.description ? { description: card.description } : {}),
+            collectionId: card.collectionId,
+            createdAt: card.createdAt,
+          }
+        }),
+        favicons: favicons
+          .filter((favicon) => usedFaviconIds.has(favicon.id))
+          .map((favicon) => ({
+            id: favicon.id,
+            url: favicon.url,
+          })),
       }
     })
   }
@@ -1033,7 +1076,7 @@ class DataManager {
       db.favicons,
     ]
     // 注意：不再 try/catch 吞掉错误。事务失败时会自动回滚，
-    // 调用方需要据此感知失败、避免误把 LOCAL_LAST_DOWNLOAD_TIME 等元信息落库。
+    // 调用方需要据此感知失败、避免在导入失败时更新同步状态。
     await db.transaction("rw", tablesToLock, async () => {
       if (
         expectedData &&
@@ -1092,11 +1135,15 @@ class DataManager {
       }
 
       if (data.cards && data.cards.length > 0) {
-        const numChunks = Math.ceil(data.cards.length / chunkSize)
+        const normalizedCards: Card[] = data.cards.map((card) => ({
+          ...card,
+          description: card.description ?? "",
+        }))
+        const numChunks = Math.ceil(normalizedCards.length / chunkSize)
         for (let i = 0; i < numChunks; i++) {
           const start = i * chunkSize
           const end = start + chunkSize
-          const chunk = data.cards.slice(start, end)
+          const chunk = normalizedCards.slice(start, end)
           await db.cards.bulkPut(chunk)
         }
       }

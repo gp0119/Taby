@@ -21,8 +21,8 @@
             :disabled="isSaving"
             :placeholder="ft('placeholder', 'title')"
             :aria-label="ft('title')"
-            @keydown.enter="!$event.isComposing && onSaveSpace()"
-            @keyup.esc="onCancelAddSpace"
+            @keydown.enter="!isImeKey($event) && onSaveSpace()"
+            @keydown.esc="!isImeKey($event) && onCancelAddSpace()"
           />
         </n-input-group>
         <div class="mt-2 flex justify-end gap-x-2">
@@ -58,6 +58,7 @@ import { useHelpi18n } from "@/hooks/useHelpi18n"
 import IconSelect from "@/components/icon-select.vue"
 import type { InputInst } from "naive-ui"
 import { onClickOutside } from "@vueuse/core"
+import { isImeKey } from "@/utils/is"
 
 const spacesStore = useSpacesStore()
 const { updateContextMenus } = useRefresh()

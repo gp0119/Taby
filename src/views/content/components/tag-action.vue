@@ -185,6 +185,7 @@ import PopoverWrapper from "@/components/popover-wrapper.vue"
 import type { InputInst } from "naive-ui"
 import { useEventListener } from "@vueuse/core"
 import { useCanHover } from "@/hooks/useCanHover"
+import { isImeKey } from "@/utils/is"
 
 const props = defineProps<{
   item: CollectionWithCards
@@ -300,7 +301,7 @@ const onSaveTag = async () => {
 }
 
 const onEditTagKeydown = (event: KeyboardEvent) => {
-  if (event.isComposing) return
+  if (isImeKey(event)) return
   if (event.key !== "Enter" && event.key !== "Escape") return
   event.stopPropagation()
   event.preventDefault()
@@ -367,7 +368,7 @@ const scrollActiveIntoView = async () => {
 
 let stopKeydown: null | (() => void) = null
 const onKeydown = (e: KeyboardEvent) => {
-  if (editingTag.value || deletingTagId.value !== null) return
+  if (editingTag.value || deletingTagId.value !== null || isImeKey(e)) return
   if (e.key === "ArrowDown") {
     e.preventDefault()
     e.stopPropagation()

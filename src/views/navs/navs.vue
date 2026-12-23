@@ -61,8 +61,8 @@
                   size="small"
                   maxlength="10"
                   :placeholder="ft('placeholder', 'title')"
-                  @keydown.enter="!$event.isComposing && onSaveSpace()"
-                  @keyup.esc="isEditing = false"
+                  @keydown.enter="!isImeKey($event) && onSaveSpace()"
+                  @keydown.esc="!isImeKey($event) && (isEditing = false)"
                 />
               </n-input-group>
               <n-button size="small" @click="isEditing = false">
@@ -156,6 +156,7 @@ import dataManager from "@/db"
 import { useHelpi18n } from "@/hooks/useHelpi18n"
 import DeletePopconfirm from "@/components/delete-popconfirm.vue"
 import { useRefresh } from "@/hooks/useRresh.ts"
+import { isImeKey } from "@/utils/is"
 
 const layoutStore = useLayoutStore()
 const spacesStore = useSpacesStore()

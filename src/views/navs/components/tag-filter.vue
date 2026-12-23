@@ -169,6 +169,7 @@ import type { InputInst } from "naive-ui"
 import { useSettingStore } from "@/store/setting"
 import { useShortcutHotkeys } from "@/hooks/useShortcutHotkeys"
 import { useCanHover } from "@/hooks/useCanHover"
+import { isImeKey } from "@/utils/is"
 import { useEventListener } from "@vueuse/core"
 import PopoverWrapper from "@/components/popover-wrapper.vue"
 
@@ -289,6 +290,7 @@ const scrollActiveIntoView = async () => {
 
 let stopKeydown: null | (() => void) = null
 const onKeydown = (e: KeyboardEvent) => {
+  if (isImeKey(e)) return
   if (e.key === "ArrowDown") {
     e.preventDefault()
     e.stopPropagation()

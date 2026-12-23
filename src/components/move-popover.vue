@@ -132,7 +132,8 @@
               autofocus
               :maxlength="createType === 'space' ? 10 : 20"
               :placeholder="ft('create', createType)"
-              @keyup.enter="onCreate"
+              @keydown.enter="!isImeKey($event) && onCreate()"
+              @keydown.esc="!isImeKey($event) && (isCreating = false)"
               @blur="isCreating = false"
             />
             <div
@@ -161,6 +162,7 @@ import { useSpacesStore } from "@/store/spaces"
 import { useRefresh } from "@/hooks/useRresh"
 import { ICON_LIST } from "@/utils/constants"
 import PopoverWrapper from "@/components/popover-wrapper.vue"
+import { isImeKey } from "@/utils/is"
 
 const props = withDefaults(
   defineProps<{

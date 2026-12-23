@@ -1,0 +1,49 @@
+.n-dialog.sync-conflict {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  box-sizing: border-box;
+  container-type: inline-size;
+}
+.sync-conflict .n-dialog__content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sync-conflict .n-dialog__action {
+  flex-shrink: 0;
+}
+.sync-comparison {
+  width: 100%;
+  table-layout: fixed;
+  margin-block: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.sync-comparison th,
+.sync-comparison td {
+  padding: 6px 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sync-comparison th {
+  font-weight: 500;
+}
+.sync-comparison th:first-child {
+  width: 26%;
+  text-align: left;
+}
+.sync-comparison tr:not(:last-child),
+.sync-comparison thead {
+  border-bottom: 1px solid var(--borderColor);
+}
+.sync-comparison tbody tr:last-child td {
+  font-size: 12px;
+}
+@container (max-width: 340px) {
+  .sync-actions-secondary,
+  .sync-actions .n-button {
+    width: 100%;
+  }
+  .sync-comparison th:first-child {
+    width: 35%;
+  }
+}

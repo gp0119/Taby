@@ -1,4 +1,4 @@
-import { SyncData } from "@/type.ts"
+import type { SyncData } from "@/type.ts"
 import {
   SYNC_LAST_ETAG,
   SYNC_LAST_REMOTE_UPDATED_AT,
@@ -11,13 +11,34 @@ import {
   getWebdavConfig,
 } from "@/sync/webdavConfig.ts"
 import type { WebdavConfig, WebdavCredential } from "@/sync/webdavConfig.ts"
-import { validateSyncData } from "@/sync/validateSyncData"
-import type { FileStat, ResponseDataDetailed, WebDAVClient } from "webdav"
+import {
+  SyncDataValidationError,
+  validateSyncData,
+} from "@/sync/validateSyncData"
+import {
+  getSyncStateItem,
+  removeSyncStateItems,
+  setSyncStateItem,
+} from "@/sync/syncStateStorage.ts"
+import {
+  decodeSyncContent,
+  decompressGzipBase64,
+  isGzipBase64,
+} from "@/sync/compression.ts"
+import { hasLocalStorage } from "@/utils/platform.ts"
+import {
+  AuthType,
+  createClient,
+  type FileStat,
+  type ResponseDataDetailed,
+  type WebDAVClient,
+} from "webdav"
 
 interface WebdavPayload {
-  version: 1
+  version: 1 | 2
   updatedAt: string
-  data: SyncData
+  encoding?: "gzip-base64"
+  data: SyncData | string
 }
 
 class WebdavManager {
@@ -46,8 +67,15 @@ class WebdavManager {
     )}`
   }
 
-  private async connect() {
-    const { AuthType, createClient } = await import("webdav")
+  getTargetKey(): string {
+    return this.URL
+      ? `webdav:${encodeURIComponent(this.URL)}:${encodeURIComponent(
+          this.USERNAME,
+        )}`
+      : ""
+  }
+
+  private connect() {
     const location = buildWebdavLocation(this.config)
     if (!location) {
       throw new Error("未设置 WebDAV Host")
@@ -64,15 +92,13 @@ class WebdavManager {
     }
   }
 
-  getLastRemoteUpdatedAt(): string {
-    return (
-      localStorage.getItem(this.getStateKey(SYNC_LAST_REMOTE_UPDATED_AT)) || ""
-    )
+  async getLastRemoteUpdatedAt(): Promise<string> {
+    return await getSyncStateItem(this.getStateKey(SYNC_LAST_REMOTE_UPDATED_AT))
   }
 
-  getLastEtag(): string {
+  async getLastEtag(): Promise<string> {
     return this.normalizeEtag(
-      localStorage.getItem(this.getStateKey(SYNC_LAST_ETAG)) || "",
+      await getSyncStateItem(this.getStateKey(SYNC_LAST_ETAG)),
     )
   }
 
@@ -81,38 +107,53 @@ class WebdavManager {
     return etag.replace(/^W\//, "")
   }
 
-  clearSyncedRemoteState() {
-    localStorage.removeItem(this.getStateKey(SYNC_LAST_REMOTE_UPDATED_AT))
-    localStorage.removeItem(this.getStateKey(SYNC_LAST_ETAG))
+  async clearSyncedRemoteState() {
+    await removeSyncStateItems([
+      this.getStateKey(SYNC_LAST_REMOTE_UPDATED_AT),
+      this.getStateKey(SYNC_LAST_ETAG),
+    ])
   }
 
-  commitSyncedRemoteState(updatedAt?: string, etag?: string) {
-    this.saveSyncedRemoteState(updatedAt, etag)
+  async commitSyncedRemoteState(updatedAt?: string, etag?: string) {
+    await this.saveSyncedRemoteState(updatedAt, etag)
   }
 
-  private saveSyncedRemoteState(updatedAt?: string, etag?: string) {
+  private async saveSyncedRemoteState(updatedAt?: string, etag?: string) {
     if (updatedAt) {
-      localStorage.setItem(
+      await setSyncStateItem(
         this.getStateKey(SYNC_LAST_REMOTE_UPDATED_AT),
         updatedAt,
       )
     }
     if (etag) {
-      localStorage.setItem(this.getStateKey(SYNC_LAST_ETAG), etag)
+      await setSyncStateItem(
+        this.getStateKey(SYNC_LAST_ETAG),
+        this.normalizeEtag(etag),
+      )
     }
   }
 
-  private parsePayload(payload: unknown): {
+  private async parsePayload(payload: unknown): Promise<{
     updatedAt?: string
     data: SyncData
-  } {
+  }> {
     if (!payload || typeof payload !== "object")
-      throw new Error("Invalid WebDAV payload")
+      throw new SyncDataValidationError("Invalid WebDAV payload")
     const maybePayload = payload as Partial<WebdavPayload>
-    if (maybePayload.data) {
+    if (maybePayload.data !== undefined) {
+      let rawData: unknown = maybePayload.data
+      if (typeof rawData === "string" && isGzipBase64(rawData)) {
+        try {
+          rawData = JSON.parse(await decompressGzipBase64(rawData))
+        } catch (err) {
+          throw new SyncDataValidationError(
+            `Invalid compressed WebDAV payload: ${err instanceof Error ? err.message : String(err)}`,
+          )
+        }
+      }
       return {
         updatedAt: maybePayload.updatedAt,
-        data: this.normalizeData(maybePayload.data),
+        data: this.normalizeData(rawData),
       }
     }
     return {
@@ -163,7 +204,7 @@ class WebdavManager {
   }
 
   async uploadData(data: Partial<SyncData>) {
-    const { client, directoryPath, filePath } = await this.connect()
+    const { client, directoryPath, filePath } = this.connect()
     if (directoryPath) {
       await this.ensureDirectory(client, directoryPath)
     }
@@ -181,12 +222,12 @@ class WebdavManager {
     })
     try {
       const stat = await this.statFile(client, filePath)
-      this.saveSyncedRemoteState(
+      await this.saveSyncedRemoteState(
         this.normalizeDate(stat.lastmod) || updatedAt,
         typeof stat.etag === "string" ? stat.etag : undefined,
       )
     } catch {
-      this.saveSyncedRemoteState(updatedAt)
+      await this.saveSyncedRemoteState(updatedAt)
     }
     return this.URL
   }
@@ -197,9 +238,9 @@ class WebdavManager {
     etag?: string
     data?: SyncData
   }> {
-    const { client, filePath } = await this.connect()
-    const lastEtag = this.getLastEtag()
-    const lastSeen = this.getLastRemoteUpdatedAt()
+    const { client, filePath } = this.connect()
+    const lastEtag = await this.getLastEtag()
+    const lastSeen = await this.getLastRemoteUpdatedAt()
     let remoteEtag: string | undefined
     let remoteUpdatedAt: string | undefined
     try {
@@ -234,8 +275,21 @@ class WebdavManager {
       throw error
     }
 
-    const content = await client.getFileContents(filePath, { format: "text" })
-    const payload = this.parsePayload(JSON.parse(String(content)))
+    const rawContent = await client.getFileContents(filePath, {
+      format: "binary",
+    })
+    let parsedJson: unknown
+    try {
+      const decodedText = await decodeSyncContent(
+        rawContent as ArrayBuffer | Uint8Array | string,
+      )
+      parsedJson = JSON.parse(decodedText)
+    } catch (err) {
+      throw new SyncDataValidationError(
+        `Invalid WebDAV sync file content: ${err instanceof Error ? err.message : String(err)}`,
+      )
+    }
+    const payload = await this.parsePayload(parsedJson)
     return {
       notModified: false,
       updatedAt: remoteUpdatedAt || payload.updatedAt,
@@ -248,7 +302,11 @@ class WebdavManager {
 export const createWebdavManager = (
   config: WebdavConfig = getWebdavConfig(),
   credential: WebdavCredential = {
-    username: localStorage.getItem(SYNC_WEBDAV_USERNAME) || "",
-    password: localStorage.getItem(SYNC_WEBDAV_PASSWORD) || "",
+    username: hasLocalStorage()
+      ? localStorage.getItem(SYNC_WEBDAV_USERNAME) || ""
+      : "",
+    password: hasLocalStorage()
+      ? localStorage.getItem(SYNC_WEBDAV_PASSWORD) || ""
+      : "",
   },
 ) => new WebdavManager(config, credential)

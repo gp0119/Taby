@@ -125,10 +125,11 @@ export default {
   "sync-note-1":
     "First upload does not require gistId, it will be automatically created when uploading.",
   "sync-note-2":
-    "Edit after 5 minutes and upload automatically. Editing again within 5 minutes will reset the timer.",
+    "Automatic uploads use the save delay in General settings. Editing again restarts the timer.",
   "sync-note-3":
-    "Every time you open the application, if there is an update, it will be automatically downloaded.",
-  "sync-note-4": "Automatic update does not support cross-browser.",
+    "While Taby is visible, it normally checks for updates every 2 minutes.",
+  "sync-note-4":
+    "To sync automatically across browsers, select the same service in each browser and use the same Gist ID or WebDAV file.",
   "web-sync-storage-note":
     "Credentials are stored only in this browser. Use a least-privilege token.",
   "webdav-cors-note":

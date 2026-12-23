@@ -14,6 +14,7 @@ export default defineManifest({
     email: "ganpeng0119@gmail.com",
   },
   permissions: [
+    "alarms",
     "favicon",
     "storage",
     "tabs",

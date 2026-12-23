@@ -295,6 +295,8 @@ export const ICON_LIST: Record<string, Component> = {
 
 export const DRAFT_COLLECTION_ID = -1
 
+// 旧版客户端只支持 LZ-String，待支持双格式读取的版本普及后再开启。
+export const ENABLE_GIST_GZIP_UPLOAD: boolean = false
 export const GITHUB_API = "https://api.github.com"
 export const GITEE_API = "https://gitee.com/api/v5"
 export const SYNC_GIST_ID = "gistId"
@@ -313,12 +315,13 @@ export const SYNC_WEBDAV_FOLDER = "webdavFolder"
 export const SYNC_WEBDAV_FILENAME = "webdavFilename"
 export const SYNC_WEBDAV_USERNAME = "webdavUsername"
 export const SYNC_WEBDAV_PASSWORD = "webdavPassword"
-export const REMOTE_LAST_UPDATE_TIME = "remoteLastUpdateTime" // Stored in chrome.storage.sync
-export const LOCAL_LAST_DOWNLOAD_TIME = "localLastDownloadTime" // Stored in localStorage
-// 上次同步成功后看到的远端 Gist updated_at（ISO 8601 字符串），用于上传前的冲突检测。
-// 仅本设备使用，不需要跨设备共享 → 放 localStorage。
+// 本设备上次检查远端的时间（毫秒），用于轮询节流。
+export const SYNC_LAST_REMOTE_CHECK_TIME = "syncLastRemoteCheckTime"
+// 后台自动上传间隔（分钟）。
+export const DEFAULT_SYNC_INTERVAL_MINUTES = 3
+export const SYNC_INTERVAL_MINUTES = "syncIntervalMinutes"
+// 按同步目标保存上次同步成功的远端更新时间和 ETag，用于冲突检测和条件请求。
 export const SYNC_LAST_REMOTE_UPDATED_AT = "syncLastRemoteUpdatedAt"
-// 上次成功 GET / PATCH / POST Gist 时拿到的 ETag，用于条件 GET（If-None-Match）减少流量。
 export const SYNC_LAST_ETAG = "syncLastEtag"
 
 export const THEME_COLOR = {

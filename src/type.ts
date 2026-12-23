@@ -57,11 +57,15 @@ export interface Favicon {
   url: string
 }
 
+export type SyncCard = Omit<Card, "description"> & {
+  description?: string
+}
+
 export interface SyncData {
   spaces: Space[]
   collections: Collection[]
   labels: Label[]
-  cards: Card[]
+  cards: SyncCard[]
   favicons: Favicon[]
 }
 
