@@ -37,3 +37,5 @@ service-account*.json
 RELEASE_FLOW.md
 
 .codegraph/
+playwright-report/
+test-results/

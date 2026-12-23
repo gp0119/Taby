@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "types": ["node", "chrome", "vite/client"]
+  },
+  "include": ["tests/**/*.ts", "src/**/*.d.ts", "vitest.config.ts"]
+}
