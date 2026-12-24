@@ -1,0 +1,42 @@
+name: Deploy Web to EdgeOne
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || !github.event.deleted
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check tag version
+        if: github.event_name == 'push'
+        run: |
+          VERSION="$(jq -er '.version' package.json)"
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME must match package.json version ($VERSION)." >&2
+            exit 1
+          fi
+
+      - name: Update EdgeOne production branch
+        run: |
+          git fetch --depth=1 origin refs/heads/deploy-web
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Publish the exact source tree with a fresh commit, even on a manual redeploy.
+          DEPLOY_COMMIT="$(git commit-tree 'HEAD^{tree}' -p FETCH_HEAD -m "Deploy $GITHUB_REF_NAME ($GITHUB_SHA)")"
+          git push origin "$DEPLOY_COMMIT:refs/heads/deploy-web"
