@@ -1,0 +1,24 @@
+---
+import type { SimpleIcon } from "simple-icons"
+import { siFigma } from "simple-icons"
+interface Props {
+  icon: SimpleIcon
+  size?: number
+  color?: string
+}
+const { icon, size = 22, color = "#" + icon.hex } = Astro.props
+---
+
+{icon === siFigma ? (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 30 30">
+    <path fill="#f24e1e" d="M15 0H10a5 5 0 0 0 0 10h5Z" />
+    <path fill="#ff7262" d="M15 0h5a5 5 0 1 1 0 10h-5Z" />
+    <path fill="#a259ff" d="M15 10h-5a5 5 0 0 0 0 10h5Z" />
+    <circle cx="20" cy="15" r="5" fill="#1abcfe" />
+    <path fill="#0acf83" d="M15 20h-5a5 5 0 1 0 5 5Z" />
+  </svg>
+) : (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill={color}>
+    <path d={icon.path} />
+  </svg>
+)}

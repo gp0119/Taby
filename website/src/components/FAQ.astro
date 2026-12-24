@@ -1,0 +1,79 @@
+---
+import Plus from "@lucide/astro/icons/plus"
+const { en } = Astro.props
+
+const questions = en ? [
+  ["Do I need a Taby account?", "No. You can start saving sites right away. To sync across devices, use your own GitHub, Gitee, or WebDAV account."],
+  ["How do the extensions differ from the web app?", "The Chrome and Edge extensions replace your new tab page, let you save open tabs, and add a right-click menu. The web app works without installation, including on your phone."],
+  ["Where are my collections stored?", "By default, each browser profile stores its own collections. The extension and web app have separate storage, even in the same browser. You can connect them to the same sync destination."],
+  ["Can I import browser bookmarks?", "In the Chrome or Edge extension, choose Import → Import From Bookmarks. Grant access when prompted, then select Import next to the folder you want."],
+  ["How do I move my collections to a new computer?", "Export your spaces on the old computer and import the JSON file on the new one. If you already sync, connect to the same Gist ID or WebDAV file. Export any sites you want to keep on the new device before downloading, as a manual download replaces local data."],
+  ["Why haven’t my changes appeared on another device?", "With both pages visible and the default settings, allow about 3–5 minutes after your last edit. If the changes still haven’t appeared, check the primary service, Gist ID or WebDAV file path on both devices."],
+  ["How do I make a backup?", "Choose Export in the sidebar, select every space you want to keep, and save the JSON file somewhere safe. To restore it, choose Import and select the Taby file."],
+] : [
+  ["需要注册 Taby 账号吗？", "不需要。打开就能添加和整理网站。需要跨设备同步时，再连接自己的 GitHub、Gitee 或 WebDAV 账号。"],
+  ["浏览器扩展和网页版有什么区别？", "Chrome 和 Edge 扩展会接管新标签页，还能保存打开的标签页、通过右键菜单收藏网页。网页版无需安装，手机上也能用。"],
+  ["我的收藏保存在哪里？", "收藏默认保存在当前浏览器的本地数据库中。即使在同一个浏览器里，扩展和网页版也分别保存数据。想让两边的收藏保持一致，可以配置同一个同步目标。"],
+  ["可以导入浏览器里已有的书签吗？", "可以。在 Chrome 或 Edge 扩展的左侧栏选择「导入 → 从书签导入」，按提示授予权限，再点击目标文件夹旁的「导入」。"],
+  ["换电脑后怎么恢复收藏？", "可以在旧电脑导出需要的空间，在新电脑导入 JSON 文件。已配置同步的话，在新设备上连接同一个 Gist ID 或 WebDAV 文件。手动下载会覆盖本地数据，请先导出新设备上要保留的收藏。"],
+  ["为什么另一台设备还没看到修改？", "默认设置下，两台设备都保持 Taby 页面可见时，停止编辑后通常要等 3～5 分钟。仍未更新时，请核对两边的主同步服务、Gist ID 或 WebDAV 文件路径。"],
+  ["怎么备份和恢复数据？", "点击左侧栏的「导出」，勾选所有要保留的空间，将 JSON 文件妥善保存。需要恢复时，点击「导入」，选择从 Taby 导入并打开该文件。"],
+]
+---
+
+<section class="shell" aria-labelledby="faq">
+  <h2 id="faq">{en ? "Frequently asked questions" : "常见问题"}</h2>
+  {questions.map(([question, answer]) => (
+    <details>
+      <summary>{question}<Plus size={20} aria-hidden="true" /></summary>
+      <p>{answer}</p>
+    </details>
+  ))}
+</section>
+
+<style>
+  section {
+    max-width: 800px;
+    margin-top: clamp(72px, 9vw, 128px);
+  }
+  h2 {
+    text-align: center;
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 700;
+    letter-spacing: -.035em;
+    margin-bottom: 24px;
+  }
+  details {
+    border-bottom: 1px solid #e0e9f4;
+  }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-block: 20px;
+    font-size: clamp(16px, 1.5vw, 18px);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover, details[open] summary {
+    color: #1269ca;
+  }
+  summary :global(svg) {
+    flex-shrink: 0;
+    color: #227eee;
+    transition: transform .2s;
+  }
+  details[open] :global(svg) {
+    transform: rotate(45deg);
+  }
+  p {
+    color: var(--muted);
+    line-height: 1.8;
+    margin: -6px 0 20px;
+    padding-inline-end: 32px;
+  }
+</style>

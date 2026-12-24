@@ -1,0 +1,100 @@
+---
+import type { SimpleIcon } from "simple-icons"
+import Mark from "./Mark.astro"
+
+interface Props {
+  site: SimpleIcon
+  tag?: string
+}
+
+const { site, tag } = Astro.props
+const domain = site.slug + ".com"
+---
+
+{tag ? (
+  <div class="result">
+    <span class="favicon"><Mark icon={site} size={22} /></span>
+    <div class="min-w-0">
+      <div><mark>{site.title.slice(0, 3)}</mark>{site.title.slice(3)}</div>
+      <div class="description">{domain}</div>
+    </div>
+    <span class="tag">{tag}</span>
+  </div>
+) : (
+  <a class="site" href={"https://" + domain} target="_blank" rel="noopener noreferrer">
+    <div class="name">
+      <Mark icon={site} size={21} />
+      {site.title}
+    </div>
+    <div class="description">{domain}</div>
+  </a>
+)}
+<style>
+  .site, .result {
+    min-width: 0;
+    font-size: clamp(13px, 3.5cqw, 15px);
+    font-weight: 600;
+    color: var(--ink);
+    border-radius: 11px;
+  }
+  .site {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: 0 3px 7px #24467512;
+  }
+  .site:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px clamp(7px, 3cqw, 14px);
+  }
+  .description {
+    font-size: clamp(11px, 3cqw, 12px);
+    line-height: 1.45;
+    color: var(--secondary);
+    font-weight: 400;
+  }
+  .site .description {
+    border-top: 1px solid var(--line);
+    padding: 6px clamp(7px, 3cqw, 14px);
+  }
+  .result {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+  }
+  .result:first-child {
+    background: var(--subtle);
+  }
+  .favicon {
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+    background: white;
+    box-shadow: 0 1px 3px #24467512, 0 0 0 1px var(--line);
+  }
+  mark {
+    color: var(--accent);
+    background: none;
+  }
+  .tag {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 500;
+    border-radius: 6px;
+    padding: 3px 8px;
+    color: #6a47b4;
+    background: #ede6ff;
+  }
+  .result:last-child .tag {
+    color: #08725c;
+    background: #dbf7ef;
+  }
+</style>

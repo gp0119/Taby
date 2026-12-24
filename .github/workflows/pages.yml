@@ -1,4 +1,4 @@
-name: GitHub Pages
+name: Deploy website to GitHub Pages and EdgeOne
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - master
     paths:
       - "*.md"
+      - "website/**"
       - "screenshots/**"
       - "src/assets/**"
       - ".github/workflows/pages.yml"
@@ -23,7 +24,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Markdown pages
+    name: Build Taby website
     runs-on: ubuntu-latest
 
     steps:
@@ -31,35 +32,32 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v6
 
-      - name: Prepare Pages source
-        run: |
-          mkdir -p pages-src
-
-          find . -maxdepth 1 -name "*.md" -exec cp {} pages-src/ \;
-          cp README.md pages-src/index.md
-
-          mkdir -p pages-src/screenshots pages-src/src/assets
-          cp -R screenshots/. pages-src/screenshots/
-          cp -R src/assets/. pages-src/src/assets/
-
-          cat > pages-src/_config.yml <<'EOF'
-          title: Taby
-          markdown: kramdown
-          permalink: pretty
-          EOF
-
-      - name: Build with Jekyll
-        uses: actions/jekyll-build-pages@v1
+      - uses: actions/setup-node@v4
         with:
-          source: pages-src
-          destination: _site
+          node-version: "24"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "12.5.1"
+
+      - name: Build website
+        working-directory: website
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm check
+          pnpm test
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: _site
+          path: website/dist
 
   deploy:
     name: Deploy to GitHub Pages
@@ -73,3 +71,26 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
+
+  edgeone:
+    name: Update EdgeOne website branch
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Publish website source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Start from the checked-out revision on first deploy, then append even on retries.
+          PARENT="$(git rev-parse --verify --quiet refs/remotes/origin/deploy-website || git rev-parse HEAD)"
+          DEPLOY_COMMIT="$(git commit-tree 'HEAD^{tree}' -p "$PARENT" -m "Deploy $GITHUB_REF_NAME ($GITHUB_SHA)")"
+          git push origin "$DEPLOY_COMMIT:refs/heads/deploy-website"

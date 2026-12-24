@@ -1,0 +1,451 @@
+---
+import { siFigma, siDribbble, siPinterest, siGithub, siGitlab, siDocker, siYoutube, siSpotify, siTwitch } from "simple-icons"
+import Palette from "@lucide/astro/icons/palette"
+import Code from "@lucide/astro/icons/code-xml"
+import Headphones from "@lucide/astro/icons/headphones"
+import Layers from "@lucide/astro/icons/layers"
+import Grid from "@lucide/astro/icons/layout-grid"
+import Windows from "@lucide/astro/icons/panels-top-left"
+import Home from "@lucide/astro/icons/house"
+import Briefcase from "@lucide/astro/icons/briefcase-business"
+import Book from "@lucide/astro/icons/book-open"
+import Search from "@lucide/astro/icons/search"
+import Replay from "@lucide/astro/icons/rotate-ccw"
+import X from "@lucide/astro/icons/x"
+import Mark from "./Mark.astro"
+
+const { en } = Astro.props
+const groups = [
+  { name: "Design", icon: Palette, sites: [siFigma, siDribbble, siPinterest] },
+  { name: "Development", icon: Code, sites: [siGithub, siGitlab, siDocker] },
+  { name: "Leisure", icon: Headphones, sites: [siYoutube, siSpotify, siTwitch] },
+]
+---
+
+<div class="illustration">
+  <div
+    class="scene"
+    role="img"
+    aria-label={en
+      ? "Nine open tabs sorted into Design, Development and Leisure collections."
+      : "9 个标签页按设计、开发和休闲归入 3 个收藏集。"}
+  >
+    <div class="panel wing spaces">
+      <strong><Grid /> Spaces</strong>
+      <span class="selected"><Home /> Personal</span>
+      <span><Briefcase /> Work</span>
+      <span><Book /> Reading</span>
+    </div>
+    <div class="panel wing tabs">
+      <strong><Windows /> Open tabs</strong>
+      {groups.map(({ sites }) => (
+        <span><Mark icon={sites[0]} /> {sites[0].title} <X /></span>
+      ))}
+    </div>
+
+    <div class="panel board">
+      <strong><Layers /> Collections <small>9 sites</small></strong>
+      {groups.map(({ name, icon: Icon, sites }) => (
+        <div class="collection">
+          <div class="group-name">
+            <span class="category"><Icon /></span>
+            {name}
+          </div>
+          <div class="sites">
+            {sites.map((site) => (
+              <div class="site-card">
+                <div class="details">
+                  <div class="site-name">{site.title}</div>
+                  <div class="domain">{site.slug === "twitch" ? "twitch.tv" : site.slug + ".com"}</div>
+                </div>
+                <span data-site={site.slug}><Mark icon={site} size={32} /></span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <div class="panel search">
+      <Search /> Search your sites <span>Ctrl + F</span>
+    </div>
+  </div>
+  <button type="button" hidden>
+    <Replay size={15} /> {en ? "Replay animation" : "重播动画"}
+  </button>
+</div>
+
+<script>
+  const scene = document.querySelector<HTMLElement>(".scene")!
+  const replay = document.querySelector<HTMLButtonElement>(".illustration button")!
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)")
+  const tiles = scene.querySelectorAll<HTMLElement>("[data-site]")
+  // Starting positions are fractions of the illustration, independent of viewport size.
+  const desktop = [
+    [.12, .24], [.57, .08], [.91, .45],
+    [.17, .57], [.8, .13], [.07, .81],
+    [.46, .32], [.78, .8], [.49, .66],
+  ]
+  const mobile = [
+    [.12, .04], [.54, .16], [.85, .56],
+    [.23, .9], [.88, .06], [.71, .35],
+    [.35, .07], [.65, .89], [.52, .68],
+  ]
+
+  function sortSites() {
+    if (reduced.matches || replay.disabled) return
+    replay.disabled = true
+    const scatter = matchMedia("(max-width: 900px)").matches ? mobile : desktop
+    const box = scene.getBoundingClientRect()
+    const positions = [...tiles].map((tile) => tile.getBoundingClientRect())
+    const flights = [...tiles].map((tile, i) => {
+      const { left, top, width, height } = positions[i]
+      const x = box.left + box.width * scatter[i][0] - left - width / 2
+      const y = box.top + box.height * scatter[i][1] - top - height / 2
+      const angle = i % 2 ? 13 : -13
+      const delay = 320 + i * 100
+      const shadow = "0 .18em .5em #25497920, 0 0 0 1px #e5ebf3"
+      tile.previousElementSibling!.animate(
+        [{ opacity: .15, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }],
+        { duration: 270, delay: delay + 565, fill: "backwards", easing: "ease-out" },
+      )
+      return tile.animate(
+        [
+          { transform: `translate(${x}px, ${y}px) rotate(${angle}deg) scale(1.6)`, boxShadow: shadow },
+          { transform: `translate(${x * .52}px, ${y * .52 - box.height * .09}px) rotate(${angle / 2}deg) scale(1.4)`, boxShadow: shadow, offset: .45 },
+          { transform: "scale(.93)", boxShadow: "none", offset: .88 },
+          { transform: "none" },
+        ],
+        { duration: 860, delay, fill: "backwards", easing: "cubic-bezier(.55,0,.25,1)" },
+      )
+    })
+    const done = () => { replay.disabled = false }
+    flights.at(-1)!.onfinish = done
+    flights.at(-1)!.oncancel = done
+    scene.querySelectorAll(".wing, .search").forEach((panel, i) => {
+      panel.animate(
+        [{ opacity: 0, translate: "0 18px" }, { opacity: 1, translate: "0 0" }],
+        { duration: 500, delay: 680 + i * 260, fill: "backwards", easing: "ease-out" },
+      )
+    })
+  }
+
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return
+    observer.disconnect()
+    sortSites()
+  }, { threshold: .2 })
+  observer.observe(scene)
+  replay.hidden = false
+  replay.onclick = sortSites
+
+  reduced.addEventListener("change", () => {
+    scene.getAnimations({ subtree: true }).forEach((a) => a.cancel())
+  })
+</script>
+
+<style>
+  .illustration {
+    width: min(94%, 1120px);
+    margin: auto;
+    container-type: inline-size;
+  }
+  .scene {
+    position: relative;
+    isolation: isolate;
+    font-size: max(10.8px, 1cqw);
+    text-align: left;
+    color: #21324b;
+  }
+  .panel {
+    position: absolute;
+    border-radius: 2em;
+    border: 1px solid white;
+    background: linear-gradient(128deg, #fff, #f6faff);
+    box-shadow:
+      0 0 0 .46em #ffffff70,
+      0 0 0 .55em #91b5df29,
+      0 2.6em 4.2em -1.7em #3f70a34d,
+      0 .4em 1em #426dae10;
+  }
+  strong, .wing span, .group-name, .search {
+    display: flex;
+    align-items: center;
+  }
+  strong {
+    font-size: 1.85em;
+    gap: .5em;
+    letter-spacing: -.035em;
+  }
+  strong :global(svg), .search :global(svg) {
+    width: 1.12em;
+    height: 1.12em;
+    color: var(--blue);
+    stroke-width: 2.1;
+  }
+  .wing {
+    top: 19%;
+    width: 25%;
+    padding: 2.3em 2em;
+    background: linear-gradient(145deg, #fff, #f5faff);
+    color: var(--muted);
+  }
+  .spaces {
+    left: 1%;
+    rotate: -7deg;
+    padding-right: 5em;
+  }
+  .tabs {
+    right: 1%;
+    rotate: 7deg;
+    padding-left: 5em;
+  }
+  .wing strong {
+    color: #33465f;
+    font-size: 1.54em;
+    margin: 0 0 1em .5em;
+  }
+  .wing span {
+    gap: .75em;
+    padding: .88em .65em;
+    font-size: 1.36em;
+    font-weight: 500;
+    border-radius: .65em;
+    margin-top: .45em;
+  }
+  .wing span :global(svg) {
+    width: 1.3em;
+    height: 1.3em;
+  }
+  .spaces .selected {
+    color: #1f7def;
+    background: #e5f1ff;
+  }
+  .tabs span {
+    background: white;
+    box-shadow: 0 1px 4px #29598619;
+  }
+  .tabs span :global(svg:last-child) {
+    margin-left: auto;
+    width: .95em;
+    color: #a6b3c7;
+  }
+  .board {
+    position: relative;
+    margin: auto;
+    width: max(56%, 45em);
+    padding: 2.1em 2.4em 4.1em;
+    background: linear-gradient(150deg, #fff, #f1f7ff);
+  }
+  .board strong {
+    padding-bottom: .8em;
+    border-bottom: 1px solid #dfeafa;
+  }
+  small {
+    margin-left: auto;
+    color: #5c708b;
+    font-size: .7em;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .collection {
+    margin-top: 1.5em;
+  }
+  .group-name {
+    gap: .54em;
+    margin-bottom: .58em;
+    font-size: 1.42em;
+    font-weight: 650;
+    letter-spacing: -.015em;
+  }
+  .category {
+    display: grid;
+    place-items: center;
+    width: 1.65em;
+    height: 1.65em;
+    border-radius: 32%;
+    background: #f1eaff;
+    color: #9059ed;
+  }
+  .collection:nth-child(3) .category {
+    background: #e3f2ff;
+    color: #2885f6;
+  }
+  .collection:nth-child(4) .category {
+    background: #dcf9f1;
+    color: #13a57c;
+  }
+  .category :global(svg) {
+    width: 1.08em;
+    height: 1.08em;
+  }
+  .sites {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15em;
+  }
+  .site-card {
+    position: relative;
+  }
+  .details {
+    border-radius: 1em;
+    background: #fff;
+    box-shadow: 0 0 0 1px #dbe6f4, 0 .28em .68em #315b8820;
+    transition: box-shadow .2s ease;
+  }
+  .site-name {
+    display: flex;
+    align-items: center;
+    height: 3em;
+    padding-left: 3.15em;
+    font-size: 1.32em;
+    font-weight: 600;
+    letter-spacing: -.015em;
+  }
+  .domain {
+    border-top: 1px solid #e8eef6;
+    padding: .44em 1em;
+    font-size: 1.08em;
+    line-height: 1.35;
+    color: #63748b;
+  }
+  [data-site] {
+    position: absolute;
+    z-index: 1;
+    top: .48em;
+    left: .7em;
+    display: grid;
+    place-items: center;
+    width: 3em;
+    aspect-ratio: 1;
+    border-radius: .76em;
+    background: white;
+  }
+  [data-site] :global(svg) {
+    width: 67%;
+    height: 67%;
+  }
+  .search {
+    position: relative;
+    margin: -1.4em auto 0;
+    width: 38%;
+    padding: .87em 1.2em;
+    gap: .75em;
+    font-size: 1.5em;
+    font-weight: 500;
+    border-radius: 1em;
+    background: white;
+    color: #5c708b;
+    box-shadow: 0 0 0 .24em #acd3ff8a, 0 .9em 2em -.65em #215eab47, 0 .1em .4em #4275b330;
+  }
+  .search span {
+    margin-left: auto;
+    font-size: .83em;
+    border: 1px solid #e3eaf4;
+    padding: .22em .52em;
+    border-radius: .45em;
+    background: #f7faff;
+  }
+  button:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: .48em;
+    color: #506a87;
+    padding: 9px 14px;
+    margin-top: 16px;
+    border-radius: 20px;
+    font-size: 14px;
+  }
+  button:hover {
+    color: #156bd8;
+    background: #ffffffa3;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .site-card {
+      transition: translate .2s ease;
+    }
+    .site-card:hover {
+      translate: 0 -3px;
+    }
+    .site-card:hover .details {
+      box-shadow: 0 0 0 1px #a7cffa, 0 .55em 1.25em #195aab22;
+    }
+  }
+  @media (width > 900px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .wing {
+      transition: transform .32s cubic-bezier(.22, 1, .36, 1);
+    }
+    .spaces:hover {
+      transform: translateX(-3%) scale(1.06);
+    }
+    .tabs:hover {
+      transform: translateX(3%) scale(1.06);
+    }
+  }
+  @media (max-width: 900px) {
+    .scene {
+      font-size: min(1.7cqw, 7.1px);
+      max-width: 70em;
+      margin: auto;
+      padding-top: 5.6em;
+    }
+    .wing {
+      top: 0;
+      width: 43%;
+      padding: 1.3em 2em;
+    }
+    .wing strong {
+      font-size: 1.95em;
+    }
+    .tabs strong {
+      justify-content: flex-end;
+    }
+    .board {
+      width: 98%;
+      padding: 2.3em 2.1em 5em;
+    }
+    .board strong {
+      font-size: 2.48em;
+    }
+    .collection {
+      margin-top: 2em;
+    }
+    .group-name {
+      font-size: 2.05em;
+    }
+    .sites {
+      gap: 1.25em;
+    }
+    .details {
+      border-radius: 1.35em;
+    }
+    .site-name {
+      height: 3.05em;
+      font-size: max(11px, 1.94em);
+      padding-left: 2.56em;
+    }
+    .domain {
+      padding-inline: .85em;
+      font-size: max(10px, 1.68em);
+    }
+    [data-site] {
+      top: 1.05em;
+      left: .65em;
+      width: 3.8em;
+      border-radius: 1em;
+    }
+    [data-site] :global(svg) {
+      width: 76%;
+      height: 76%;
+    }
+    .search {
+      width: 74%;
+      font-size: 2.05em;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button:not([hidden]) {
+      display: none;
+    }
+  }
+</style>

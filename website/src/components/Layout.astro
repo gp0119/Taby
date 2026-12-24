@@ -1,0 +1,117 @@
+---
+import { siGithub } from "simple-icons"
+import Languages from "@lucide/astro/icons/languages"
+import Mark from "./Mark.astro"
+import logo from "../../../src/assets/icon128.png"
+import { base, github, web, chrome, edge } from "../links"
+import "../global.css"
+
+interface Props {
+  title: string
+  description: string
+  en?: boolean
+  doc?: boolean
+}
+const { title, description, en = false, doc = false } = Astro.props
+const home = base + (en ? "en/" : "")
+const canonical = new URL(Astro.url.pathname, Astro.site)
+const share = new URL(base + (en ? "share-en.png" : "share.png"), Astro.site)
+const zhHome = new URL(base, Astro.site)
+const enHome = new URL(base + "en/", Astro.site)
+---
+
+<!doctype html>
+<html lang={en ? "en" : "zh-CN"}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" type="application/xml" href={base + "sitemap.xml"} />
+    {!doc && (
+      <>
+        <link rel="alternate" hreflang="zh-CN" href={zhHome} />
+        <link rel="alternate" hreflang="en" href={enHome} />
+        <link rel="alternate" hreflang="x-default" href={zhHome} />
+      </>
+    )}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Taby" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={en ? "en_US" : "zh_CN"} />
+    <meta property="og:image" content={share} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={en ? "Taby website collections" : "Taby 网站收藏集"} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href={logo.src} />
+    {!doc && (
+      <script is:inline>
+        // Pick the primary action before first paint. Keep all three links available.
+        const ua = navigator.userAgent
+        if (!/Android|Mobile|iPad|iPhone/.test(ua)) {
+          if (/Edg\//.test(ua)) document.documentElement.dataset.browser = "edge"
+          else if (/Chrome\//.test(ua) && !/OPR\/|Vivaldi\/|YaBrowser\//.test(ua))
+            document.documentElement.dataset.browser = "chrome"
+        }
+      </script>
+    )}
+  </head>
+  <body>
+    <header>
+      <nav class="shell flex items-center gap-5 whitespace-nowrap md:gap-8" aria-label={en ? "Navigation" : "主导航"}>
+        <a class="brand mr-auto" href={home}>
+          <img src={logo.src} alt="" width="36" height="36" />
+          Taby
+        </a>
+        <a class="hidden sm:block" href={base + "gist/"} hreflang="zh-CN">
+          {en ? "Sync guide (中文)" : "同步教程"}
+        </a>
+        <a class="hidden sm:block" href={base + "CHANGELOG/"} hreflang="zh-CN">
+          {en ? "Changelog (中文)" : "更新日志"}
+        </a>
+        <a class="inline-flex items-center gap-2" href={github}>
+          <Mark icon={siGithub} color="currentColor" size={19} /> GitHub
+        </a>
+        {!doc && (
+          <a
+            class="inline-flex items-center gap-1.5"
+            href={en ? base : base + "en/"}
+            lang={en ? "zh-CN" : "en"}
+          >
+            <Languages size={17} />
+            {en ? "中文" : "EN"}
+          </a>
+        )}
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer>
+      <div class="shell flex flex-col items-center gap-5 py-8 lg:flex-row">
+        <a class="brand lg:mr-auto" href={home}>
+          <img src={logo.src} alt="" width="29" height="29" />
+          Taby
+        </a>
+        <div class="grid w-full max-w-md grid-cols-4 items-center gap-y-4 text-center lg:flex lg:w-auto lg:max-w-none lg:gap-6">
+          <a href={chrome}>Chrome</a>
+          <a href={edge}>Edge</a>
+          <a href={web}>Web</a>
+          <a href={github}>GitHub</a>
+          <a href={base + "gist/"} hreflang="zh-CN">
+            {en ? <>Guides <span class="block sm:inline">(中文)</span></> : "同步教程"}
+          </a>
+          <a href={base + "CHANGELOG/"} hreflang="zh-CN">
+            {en ? <>Updates <span class="block sm:inline">(中文)</span></> : "更新日志"}
+          </a>
+          <a href={github + "/issues/new"}>{en ? "Feedback" : "问题反馈"}</a>
+          <a href={base + "policy/"} hreflang="en">{en ? "Privacy" : "隐私政策"}</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

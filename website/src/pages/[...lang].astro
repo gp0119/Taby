@@ -1,0 +1,236 @@
+---
+import { siFigma, siGithub, siDribbble, siYoutube } from "simple-icons"
+import Layout from "../components/Layout.astro"
+import Mark from "../components/Mark.astro"
+import Collections from "../components/Collections.astro"
+import Actions from "../components/Actions.astro"
+import Features from "../components/Features.astro"
+import FAQ from "../components/FAQ.astro"
+
+export function getStaticPaths() {
+  return [{ params: { lang: undefined } }, { params: { lang: "en" } }]
+}
+const en = Astro.params.lang === "en"
+const title = en ? "Taby — Organize your favorite websites" : "Taby · 整理你的常用网站"
+const description = en
+  ? "Organize websites with Taby for Chrome, Edge, and the web. Save open tabs in the extension, search across spaces, and sync collections across devices."
+  : "用 Taby 的 Chrome 或 Edge 扩展保存打开的标签页，也可以用网页版整理常用网站。支持全局搜索、标签筛选和多端同步，数据默认保存在本地。"
+---
+
+<Layout title={title} description={description} en={en}>
+  <div class="hero">
+    <div class="intro">
+      <svg class="trail" aria-hidden="true" viewBox="0 0 1000 400" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="trail-start" gradientUnits="userSpaceOnUse" x2="65">
+            <stop stop-color="#96c4f9" stop-opacity="0" />
+            <stop offset="1" stop-color="#96c4f9" />
+          </linearGradient>
+        </defs>
+        <g id="site-trail" stroke="url(#trail-start)" fill="none" stroke-width="1.6" stroke-dasharray="6 9">
+          <path vector-effect="non-scaling-stroke" d="M0 98C44 74 72 76 90 112S83 242 160 280" />
+          <path class="wide-end" vector-effect="non-scaling-stroke" d="M160 280C237 318 165 367 170 450L172 560" />
+          <path class="compact-end" vector-effect="non-scaling-stroke" d="M160 280C218 309 259 323 270 430" />
+        </g>
+        <use href="#site-trail" transform="translate(1000 0) scale(-1 1)" />
+      </svg>
+      <div aria-hidden="true" class="tiles">
+        {[siFigma, siGithub, siDribbble, siYoutube].map((icon) => (
+          <div data-tile={icon.slug}>
+            <Mark icon={icon} size={34} />
+          </div>
+        ))}
+      </div>
+      <h1>
+        {en ? "Organize your favorite " : "整理你的"}
+        <em>
+          {en ? "websites" : "常用网站"}
+          <svg aria-hidden="true" viewBox="0 0 172 12" preserveAspectRatio="none">
+            <path d="M1 9Q72 -4 170 6Q85 3 8 12Z" fill="#8fcaff" />
+          </svg>
+        </em>
+      </h1>
+      <p>
+        {en ? "Group sites into spaces and collections." : "用空间和收藏集管理网站，"}
+        <span>{en ? " Search, filter by tag, and sync across devices." : "支持全局搜索、标签筛选和多端同步。"}</span>
+      </p>
+      <Actions en={en} />
+      <small>{en ? "Open source · No account required · Local storage" : "开源 · 无需注册 · 数据默认保存在本地"}</small>
+    </div>
+    <Collections en={en} />
+  </div>
+  <Features en={en} />
+  <FAQ en={en} />
+  <div class="closing text-center">
+    <svg
+      class="mx-auto"
+      aria-hidden="true"
+      width="110"
+      height="60"
+      viewBox="0 0 110 60"
+      fill="#5dabfe"
+    >
+      <path d="M20 52 Q14 40 23 28 L25 5 Q26 2 30 5 L45 15 Q55 12 65 15 L80 5 Q84 2 85 6 L87 28 Q96 40 90 52Z" />
+      <g stroke="white" stroke-width="3" stroke-linecap="round" fill="none">
+        <path d="M36 34q4-7 9 0m20 0q4-7 9 0M52 39q3 5 6 0M15 37l13 3m-15 5 15-1m54-4 13-3m-13 7 15 1" />
+        <path
+          fill="#5dabfe"
+          d="M19 54a10 9 0 1 1 20 0q-10 7-20 0m52 0a10 9 0 1 1 20 0q-10 7-20 0"
+        />
+      </g>
+    </svg>
+    <h2>{en ? "Get started with Taby" : "开始使用 Taby"}</h2>
+    <Actions en={en} />
+  </div>
+</Layout>
+
+<style>
+  .hero {
+    isolation: isolate;
+    overflow: hidden;
+    padding-bottom: clamp(48px, 7.5vw, 100px);
+    text-align: center;
+    background:
+      radial-gradient(ellipse 49% 50% at 50% 17%, white 15%, #ffffff00),
+      linear-gradient(white, #f3f9ff 27%, #d1e8ff 62%, white 100%);
+  }
+  .intro {
+    position: relative;
+    width: min(96%, 1400px);
+    padding: clamp(36px, 4vw, 48px) 0 clamp(36px, 4vw, 52px);
+    margin: auto;
+  }
+  h1 {
+    font-size: clamp(32px, 6vw, 72px);
+    line-height: 1.22;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+  }
+  :global(html[lang="en"]) h1 {
+    font-size: min(4.6vw, 64px);
+    text-wrap: balance;
+  }
+  em {
+    color: #2487fa;
+    font-style: normal;
+    position: relative;
+    display: inline-block;
+  }
+  em svg {
+    width: 88%;
+    height: .16em;
+    position: absolute;
+    top: 98%;
+    left: 6%;
+  }
+  .intro p {
+    margin: 24px auto;
+    color: var(--muted);
+    font-size: clamp(15px, 1.5vw, 20px);
+    line-height: 1.75;
+    text-wrap: balance;
+  }
+  :global(html[lang="en"]) .intro span {
+    display: block;
+  }
+  .intro small {
+    display: block;
+    margin-top: 16px;
+    font-size: clamp(12px, 1.1vw, 14px);
+    color: var(--muted);
+    text-wrap: balance;
+  }
+  .trail {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    overflow: visible;
+  }
+  .compact-end {
+    display: none;
+  }
+  .tiles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  /* Center the tiles on the two SVG waypoints (90,112) and (160,280). */
+  [data-tile] {
+    position: absolute;
+    top: 28%;
+    left: 9%;
+    translate: -50% -50%;
+    rotate: -14deg;
+    display: grid;
+    place-items: center;
+    width: clamp(40px, 5.4vw, 76px);
+    aspect-ratio: 1;
+    background: linear-gradient(120deg, #fff, #f8fbff);
+    border: 1px solid white;
+    border-radius: 28%;
+    box-shadow:
+      0 8px 18px #447ebb20,
+      0 2px 4px #5a84b528,
+      0 0 0 1px #397ec509;
+  }
+  [data-tile] :global(svg) {
+    width: 55%;
+    height: 55%;
+  }
+  [data-tile="github"], [data-tile="youtube"] {
+    top: 70%;
+    left: 16%;
+    rotate: 12deg;
+    scale: .88;
+  }
+  [data-tile="dribbble"] {
+    left: 91%;
+    rotate: 14deg;
+  }
+  [data-tile="youtube"] {
+    left: 84%;
+    rotate: -12deg;
+  }
+  .closing {
+    padding: clamp(64px, 8vw, 112px) 5% clamp(56px, 6vw, 80px);
+    background: linear-gradient(white, #f1f8ff);
+  }
+  h2 {
+    margin: 8px 0 24px;
+    font-size: clamp(26px, 3.4vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+  @media (max-width: 900px) {
+    .wide-end {
+      display: none;
+    }
+    .compact-end {
+      display: block;
+    }
+  }
+  @media (max-width: 720px) {
+    .tiles,
+    .trail {
+      display: none;
+    }
+    .intro {
+      padding: 36px 0 42px;
+    }
+    .intro p {
+      margin: 20px auto;
+    }
+    .intro span {
+      display: block;
+    }
+    h1 {
+      font-size: clamp(26px, 8.6vw, 48px);
+    }
+    :global(html[lang="en"]) h1 {
+      font-size: min(8.6vw, 44px);
+    }
+  }
+</style>

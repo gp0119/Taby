@@ -8,6 +8,8 @@
     <a href="https://taby.noters.cn/">在线使用</a>
     ·
     <a href="https://chromewebstore.google.com/detail/taby/iifpdfmdgnaogfbdlbmekdphicaaipod">Chrome 扩展</a>
+    ·
+    <a href="https://microsoftedge.microsoft.com/addons/detail/lamdlnbjndcnmieiclablloigjidalbn">Edge 扩展</a>
   </p>
 
   <p>
@@ -28,8 +30,8 @@ Taby 是一款本地优先的网站整理工具，可作为浏览器新标签页
 - 🔍 **快速查找** - 支持全局搜索与标签筛选
 - 🔄 **高效管理** - 支持拖拽排序和批量操作
 - 💾 **本地优先** - 数据默认保存在本地，支持导入与导出
-- ☁️ **多端同步** - 支持 GitHub Gist、Gitee 和 WebDAV；[查看 Gist 教程](gist.md)
-- 📱 **多种使用方式** - 支持 Chrome 扩展和响应式 Web 页面
+- ☁️ **多端同步** - 查看 [GitHub Gist](gist.md)、[Gitee](gitee.md) 和 [WebDAV](webdav.md) 同步教程
+- 📱 **多种使用方式** - 支持 Chrome、Edge 扩展和响应式 Web 页面
 - 🎨 **个性化显示** - 支持主题、暗黑模式和中英文界面
 
 ## 📷 截图 | Screenshots
@@ -54,6 +56,7 @@ Taby 是一款本地优先的网站整理工具，可作为浏览器新标签页
 
 - **Web：** [taby.noters.cn](https://taby.noters.cn/)
 - **Chrome 扩展：** [Chrome Web Store](https://chromewebstore.google.com/detail/taby/iifpdfmdgnaogfbdlbmekdphicaaipod)
+- **Edge 扩展：** [Microsoft Edge 加载项](https://microsoftedge.microsoft.com/addons/detail/lamdlnbjndcnmieiclablloigjidalbn)
 
 ## 🛠️ 开发 | Development
 
@@ -70,6 +73,17 @@ pnpm install
 | `pnpm build:extension` | 构建扩展到 `dist/`         |
 | `pnpm build:web`       | 构建静态网页到 `dist-web/` |
 | `pnpm build:all`       | 同时构建扩展和静态网页     |
+
+### 产品官网 | Website
+
+官网位于 `website/`。官网使用 Astro 独立构建，首屏用图标动画展示网站归类。使用 Node.js 24 和 pnpm 12，在仓库根目录运行：
+
+```bash
+pnpm --dir website install --frozen-lockfile
+pnpm --dir website dev
+```
+
+运行 `pnpm --dir website build` 生成静态文件到 `website/dist/`，再运行 `pnpm --dir website test` 检查页面和链接。GitHub Pages 部署时自动设置站点路径，本地可用 `PAGES_BASE_PATH=/Taby pnpm --dir website build` 验证子路径。
 
 ## 🤝 贡献 | Contributing
 
