@@ -1,0 +1,285 @@
+---
+import { Marked } from "marked"
+import { renderMermaidSVG } from "beautiful-mermaid"
+import { siGithub, siGitee } from "simple-icons"
+import Cloud from "@lucide/astro/icons/cloud"
+import Layout from "../components/Layout.astro"
+import Mark from "../components/Mark.astro"
+import { github, base, guides, documents } from "../links"
+
+export function getStaticPaths() {
+  return documents.map((doc) => ({ params: { doc } }))
+}
+
+const { doc } = Astro.params
+const isGuide = guides.some(({ slug }) => slug === doc)
+const sources = import.meta.glob<string>("../../../{gist,gitee,webdav,policy,CHANGELOG,SYNC,README}.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+})
+const images = import.meta.glob<string>(
+  ["../../../screenshots/img*.png", "../../../screenshots/step1.png", "../../../src/assets/icon.svg"],
+  {
+    query: "?url",
+    import: "default",
+    eager: true,
+  },
+)
+const source = sources[`../../../${doc}.md`]
+const heading = source.match(/^# (.+)$/m)?.[1] ?? "项目介绍"
+const title = heading.includes("Taby") ? heading : heading + " · Taby"
+const description = source.split("\n").find((line) => /^[\u4e00-\u9fffA-Za-z]/.test(line))
+  ?.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replaceAll("`", "")
+const marked = new Marked({
+  renderer: {
+    code({ lang, text }) {
+      if (lang !== "mermaid") return false
+      // Keep diagram styles and marker IDs isolated, without client scripts or remote fonts.
+      const svg = renderMermaidSVG(text, {
+        font: "system-ui", fg: "#17263c", line: "#6383ab", accent: "#1269ca", padding: 16,
+      }).replace(/@import url\([^)]+\);/g, "")
+      const data = Buffer.from(svg).toString("base64")
+      return `<figure class="flow">
+        <button type="button" hidden>放大流程图</button>
+        <div tabindex="0"><img loading="lazy" alt="本节同步流程图，详细步骤见下文" src="data:image/svg+xml;base64,${data}"></div>
+      </figure>`
+    },
+  },
+})
+// Only render checked-in Markdown. Resolve its repository-relative links at build time.
+const html = marked
+  .parse(source, { async: false })
+  .replace(
+    /src="(screenshots\/[^"]+|src\/assets\/icon.svg)"/g,
+    (_, file) => `src="${images["../../../" + file]}" loading="lazy"`,
+  )
+  .replace(/href="(gist|gitee|webdav)\.md"/g, `href="${base}$1/"`)
+  .replace(/href="((?:src|tests)\/[^"]+)"/g, `href="${github}/blob/master/$1"`)
+  .replace('href="LICENSE"', 'href="https://opensource.org/license/mit"')
+---
+
+<Layout title={title} description={description ?? "查看 Taby 各版本的新功能、改进和问题修复。"} en={doc === "policy"} doc>
+  {isGuide && (
+    <nav class="services shell" aria-label="切换同步教程">
+      {guides.map(({ slug, label }) => (
+        <a href={base + slug + "/"} aria-current={slug === doc ? "page" : undefined}>
+          {slug === "webdav"
+            ? <Cloud size={21} />
+            : <Mark icon={slug === "gist" ? siGithub : siGitee} size={19} />}
+          {label}
+        </a>
+      ))}
+    </nav>
+  )}
+  <article class:list={["shell", { guide: isGuide }]}>
+    <Fragment set:html={html} />
+    {isGuide && <p><a href={base + "SYNC/"}>了解同步机制、自动上传和冲突处理 →</a></p>}
+  </article>
+  {doc === "SYNC" && (
+    <script is:inline>
+      for (const chart of document.querySelectorAll(".flow")) {
+        const button = chart.querySelector("button")
+        const viewport = chart.querySelector("div")
+        button.hidden = false
+        button.onclick = () => {
+          const expanded = chart.classList.toggle("expanded")
+          button.textContent = expanded ? "查看全图" : "放大流程图"
+          viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2
+        }
+        chart.querySelector("img").onclick = () => button.click()
+      }
+    </script>
+  )}
+</Layout>
+
+<style>
+  .services {
+    max-width: 800px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-height: 0;
+    margin-block: clamp(18px, 3vw, 40px) 32px;
+    background: #eff5fd;
+    padding: 5px;
+    border-radius: 16px;
+    color: #465d77;
+  }
+  .services a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 48px;
+    border-radius: 12px;
+    font-weight: 600;
+  }
+  .services a:hover {
+    background: #ffffff80;
+  }
+  .services a[aria-current] {
+    color: #1269ca;
+    background: white;
+    box-shadow: 0 2px 6px #204a801a, 0 0 0 1px #d9e7f9;
+  }
+  @media (max-width: 520px) {
+    .services a {
+      flex-direction: column;
+      gap: 4px;
+      min-height: 60px;
+    }
+  }
+  article.guide, .guide :global(h1) {
+    margin-top: 0;
+  }
+  .guide :global(blockquote) {
+    margin-block: 1.4em;
+    border-inline-start: 3px solid #eda742;
+    background: #fff8e9;
+    color: #6a4815;
+    border-radius: 0 12px 12px 0;
+    padding: 14px 18px;
+  }
+  .guide :global(blockquote p) {
+    margin: 0;
+  }
+  .guide :global(#connect) {
+    scroll-margin-top: 24px;
+  }
+  .guide :global(summary) {
+    cursor: pointer;
+    color: #136ecf;
+    padding-block: 8px;
+  }
+  .guide :global(table) {
+    display: table;
+    table-layout: fixed;
+    width: 100%;
+  }
+  .guide :global(th) {
+    background: #eff5fd;
+  }
+  .guide :global(th:first-child) {
+    width: 25%;
+  }
+  .guide :global(td), .guide :global(th) {
+    padding: 8px clamp(8px, 2vw, 16px);
+  }
+  @media (max-width: 540px) {
+    .guide :global(thead) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .guide :global(tbody tr) {
+      display: grid;
+      margin-bottom: 14px;
+    }
+    .guide :global(td) {
+      padding: 10px 12px;
+    }
+    .guide :global(td:first-child) {
+      background: #eff5fd;
+      border-bottom: 0;
+      font-weight: 600;
+      padding-block: 6px;
+    }
+  }
+  article {
+    max-width: 800px;
+    margin: 52px auto 96px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+    color: #334761;
+  }
+  article :global(h1),
+  article :global(h2),
+  article :global(h3) {
+    margin: 1.6em 0 0.6em;
+    line-height: 1.4;
+    font-weight: 700;
+    color: #17263c;
+  }
+  article :global(h1) {
+    font-size: clamp(28px, 5vw, 42px);
+    letter-spacing: -0.03em;
+  }
+  article :global(h2) {
+    font-size: 1.45rem;
+  }
+  article :global(h3) {
+    font-size: 1.15rem;
+  }
+  article :global(a) {
+    color: #136ecf;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  article :global(ul) {
+    list-style: disc;
+    padding-left: 1.5em;
+  }
+  article :global(ol) {
+    list-style: decimal;
+    padding-left: 1.5em;
+  }
+  article :global(li) {
+    margin: 0.45em 0;
+  }
+  article :global(p) {
+    margin: 0.8em 0;
+  }
+  article :global(code) {
+    background: #eef4fb;
+    border-radius: 4px;
+    font-size: 0.9em;
+    padding: 0.15em 0.35em;
+  }
+  article :global(pre) {
+    padding: 1em;
+    background: #eef4fb;
+    overflow-x: auto;
+    border-radius: 10px;
+  }
+  article :global(table) {
+    display: block;
+    overflow-x: auto;
+    text-align: left;
+  }
+  article :global(td),
+  article :global(th) {
+    padding: 8px 14px;
+    border: 1px solid #dee7f0;
+  }
+  article :global(img) {
+    display: inline-block;
+    margin-block: 0.6em;
+    border-radius: 8px;
+  }
+  article :global(.flow) {
+    margin-block: 20px;
+    text-align: center;
+  }
+  article :global(.flow button) {
+    padding: 8px 16px;
+    color: #1269ca;
+    font-weight: 600;
+  }
+  article :global(.flow div) {
+    overflow-x: auto;
+    border: 1px solid #e0e9f4;
+    border-radius: 14px;
+  }
+  article :global(.flow img) {
+    display: block;
+    margin: auto;
+    cursor: zoom-in;
+  }
+  article :global(.flow.expanded img) {
+    width: max(1000px, 135%);
+    max-width: none;
+    cursor: zoom-out;
+  }
+</style>

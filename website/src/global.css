@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #17263c;
+  --blue: #227eee;
+  --muted: #53657c;
+}
+
+.shell {
+  width: min(90%, 1152px);
+  margin-inline: auto;
+}
+nav {
+  min-height: clamp(64px, 7vw, 76px);
+  font-size: 15px;
+  font-weight: 500;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font: 700 27px system-ui;
+  letter-spacing: -0.045em;
+  color: #152438;
+}
+footer {
+  color: var(--muted);
+  font-size: 14px;
+  border-top: 1px solid #e6edf6;
+}
+footer .brand {
+  font-size: 21px;
+}
+a,
+button {
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    transform 0.18s;
+}
+button {
+  cursor: pointer;
+}
+a:hover {
+  color: var(--blue);
+}
+:focus-visible {
+  outline: 3px solid #3391ff;
+  outline-offset: 3px;
+}
+@media (max-width: 639px) {
+  nav {
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  .brand img {
+    width: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

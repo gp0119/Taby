@@ -1,0 +1,508 @@
+---
+import { siGithub, siGitlab, siSpotify, siDribbble, siFigma, siPinterest } from "simple-icons"
+import Layers from "@lucide/astro/icons/layers"
+import X from "@lucide/astro/icons/x"
+import ArrowUpRight from "@lucide/astro/icons/arrow-up-right"
+import Search from "@lucide/astro/icons/search"
+import Refresh from "@lucide/astro/icons/refresh-cw"
+import Check from "@lucide/astro/icons/check"
+import Braces from "@lucide/astro/icons/braces"
+import HardDrive from "@lucide/astro/icons/hard-drive"
+import Sun from "@lucide/astro/icons/sun"
+import Moon from "@lucide/astro/icons/moon"
+import Mark from "./Mark.astro"
+import { base, github, guides } from "../links"
+import PreviewSite from "./PreviewSite.astro"
+import ChevronDown from "@lucide/astro/icons/chevron-down"
+const { en } = Astro.props
+const syncedSites = [siFigma, siDribbble, siGithub, siSpotify]
+const designTabs = [siFigma, siDribbble, siPinterest]
+---
+
+<div class="features shell">
+  <section>
+    <div class="copy">
+      <h2>{en ? "Save a window of tabs" : "把打开的标签页整理起来"}</h2>
+      <p>
+        {en
+          ? "Use the Chrome or Edge extension to save all the tabs in a window to a collection. To save just one page, right-click it and choose a collection."
+          : "用 Chrome 或 Edge 扩展，一次保存整个窗口的标签页。只想收藏当前网页时，右键选择目标收藏集即可。"}
+      </p>
+    </div>
+    <div class="art capture" aria-hidden="true">
+      <svg class="drawing" viewBox="0 0 480 300" fill="none">
+        <path d="M82 78C82 127 148 117 148 199M240 60V199M398 78C398 127 332 117 332 199"
+          stroke="#85aff5" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round" />
+        <g class="raised">
+          <rect x="84" y="136" width="312" height="130" rx="20" fill="#fff" stroke="#fff" stroke-width="6" stroke-opacity=".55" />
+          <Layers x={104} y={154} size={21} color="#227eee" />
+          <text x="135" y="170" fill="#20324d" font-size="16" font-weight="650">Design</text>
+          <circle cx="365" cy="164" r="11" fill="#12b886" />
+          <Check x={358} y={157} size={14} color="white" stroke-width={3} />
+          {designTabs.map((site, i) => (
+            <g transform={`translate(${104 + i * 94} 190)`}>
+              <rect width="84" height="57" rx="11" fill="#f6faff" stroke="#dbe8fa" />
+              <g transform="translate(29 16)"><Mark icon={site} size={26} /></g>
+            </g>
+          ))}
+        </g>
+        {designTabs.map((site, i) => (
+          <g transform={`translate(${82 + i * 158} ${i === 1 ? 48 : 68}) rotate(${(i - 1) * 8})`}>
+            <g class="floating-tab raised" style={`--offset: ${(1 - i) * 64}px; animation-delay: ${i * .18}s`}>
+              <rect x="-68" y="-22" width="136" height="44" rx="12" fill="white" />
+              <g transform="translate(-56 -10)"><Mark icon={site} size={20} /></g>
+              <text x="-28" y="5" font-size="14" font-weight="550" fill="#20324d">{site.title}</text>
+              <X x={42} y={-7} size={14} color="#8499b6" />
+            </g>
+          </g>
+        ))}
+      </svg>
+    </div>
+  </section>
+  <section>
+    <div class="copy">
+      <h2>{en ? "Search across all spaces" : "全局搜索与标签筛选"}</h2>
+      <p>
+        {en
+          ? "Search by title, URL, or description across all your spaces. Filter by tag to narrow down your collection."
+          : "输入网站名称、网址或描述，就能搜索所有空间里的收藏。也可以按标签筛选，快速找到需要的网站。"}
+      </p>
+    </div>
+    <div class="art finder" data-taby-theme="light" inert>
+      <div class="list panel">
+        <div class="query flex items-center gap-3">
+          <Search size={20} />
+          <span>git</span>
+          <kbd class="ml-auto">Esc</kbd>
+        </div>
+        <div class="results">
+          <PreviewSite site={siGithub} tag="Code" />
+          <PreviewSite site={siGitlab} tag="Work" />
+        </div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="copy">
+      <h2>{en ? "Sync across devices" : "在不同设备间同步收藏"}</h2>
+      <p>
+        {en
+          ? "Sync your collections across browsers and devices with GitHub Gist, Gitee, or WebDAV. You can also set up additional backups."
+          : "支持 GitHub Gist、Gitee 和 WebDAV。配置后，可以在不同浏览器和设备间同步收藏，也可以设置额外的备份。"}
+      </p>
+      <div class="guides">
+        <span>{en ? "Setup guides (Chinese)" : "同步教程"}</span>
+        {guides.map(({ slug, label }) => (
+          <a href={base + slug + "/"}>{label}</a>
+        ))}
+      </div>
+    </div>
+    <div aria-hidden="true" class="art sync">
+      <svg class="drawing" viewBox="0 0 480 300" fill="none">
+        <defs>
+          <linearGradient id="cloud-blue" x2="0" y2="1">
+            <stop stop-color="#73c5ff" />
+            <stop offset="1" stop-color="#237bfa" />
+          </linearGradient>
+          <linearGradient id="aluminum" x2="0" y2="1">
+            <stop stop-color="#fff" />
+            <stop offset="1" stop-color="#b3c9e9" />
+          </linearGradient>
+        </defs>
+        <path class="transfer" d="M114 135V96Q114 73 137 73H355Q378 73 378 96V128" />
+        <g class="raised">
+          <path d="M209 104a24 24 0 0 1-4-48 34 34 0 0 1 66 2 23 23 0 0 1-1 46Z"
+            fill="url(#cloud-blue)" stroke="#fff" stroke-width="3" />
+          <Refresh x={222} y={51} size={34} color="white" />
+          <circle cx="277" cy="97" r="14" fill="#18b991" stroke="white" stroke-width="3" />
+          <Check x={269} y={89} size={16} color="white" stroke-width={3} />
+        </g>
+        <g class="raised">
+          <rect x="54" y="126" width="231" height="130" rx="12" fill="#f9fcff" stroke="#a2b9dc" stroke-width="2" />
+          <rect x="62" y="134" width="215" height="115" rx="6" fill="#edf4ff" />
+          <path d="M62 153v-13q0-6 6-6h203q6 0 6 6v13Z" fill="white" />
+          <circle cx="73" cy="144" r="2.8" fill="#ff8893" />
+          <circle cx="82" cy="144" r="2.8" fill="#ffc766" />
+          <circle cx="91" cy="144" r="2.8" fill="#59d1ab" />
+          <rect x="115" y="140" width="109" height="8" rx="4" fill="#e6eefb" />
+          {syncedSites.map((icon,i) => (
+            <g transform={`translate(${73 + i % 2 * 101} ${162 + Math.floor(i / 2) * 43})`}>
+              <rect width="92" height="35" rx="7" fill="white" stroke="#dfeafa" />
+              <g transform="translate(9 8)"><Mark icon={icon} size={18} /></g>
+              <path d="M36 14h37m-37 8h25" stroke="#c7d8f0" stroke-width="4" stroke-linecap="round" />
+            </g>
+          ))}
+          <path d="M36 254h267q-1 12-15 12H51q-14 0-15-12Z" fill="url(#aluminum)" stroke="#a2b9dc" />
+          <path d="M146 254h47q-1 5-6 5h-35q-5 0-6-5Z" fill="#aec4e3" />
+        </g>
+        <g class="raised">
+          <rect x="333" y="109" width="90" height="157" rx="18" fill="white" stroke="#a2b9dc" stroke-width="2" />
+          <rect x="339" y="115" width="78" height="145" rx="13" fill="#edf4ff" />
+          <rect x="364" y="120" width="28" height="5" rx="2.5" fill="#a3b9da" />
+          {syncedSites.map((icon,i) => (
+            <g transform={`translate(345 ${132 + i * 30})`}>
+              <rect width="66" height="25" rx="5" fill="white" />
+              <g transform="translate(6 5)"><Mark icon={icon} size={14} /></g>
+              <rect x="26" y="11" width="31" height="4" rx="2" fill="#cbdbef" />
+            </g>
+          ))}
+          <rect x="363" y="253" width="30" height="3" rx="1.5" fill="#a3b9da" />
+        </g>
+      </svg>
+    </div>
+  </section>
+  <section>
+    <div class="copy">
+      <h2>{en ? "Light and dark themes" : "浅色与深色主题"}</h2>
+      <p>
+        {en
+          ? "Switch themes manually or let Taby follow your system settings."
+          : "可以手动切换主题，也可以跟随系统设置自动切换。"}
+      </p>
+    </div>
+    <div class="art themes" data-taby-theme="light">
+      <svg class="sky" aria-hidden="true" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice">
+        <circle class="sun" cx="366" cy="45" r="22" fill="#ffdf86" stroke="#fff6cc66" stroke-width="12" />
+        <path class="moon" d="M376 21a24 24 0 1 0 18 33 22 22 0 0 1-18-33Z" fill="#fff3c1" />
+        <path class="clouds" fill="white" opacity=".85" d="M-6 72Q0 51 28 56a27 27 0 0 1 52-3q20-6 30 19ZM198 43q5-11 16-9a15 15 0 0 1 29 0q11-1 16 9ZM430 90q5-16 21-13a21 21 0 0 1 36-7v20Z" />
+        <path class="stars" fill="white" d="M51 51l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM154 25l2 5 5 2-5 2-2 5-2-5-5-2 5-2ZM282 37l2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM447 88l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" />
+        <path fill="var(--far)" d="M0 145Q42 117 128 184T326 168Q422 111 480 148V300H0Z" />
+        <path fill="var(--near)" d="M0 193Q82 152 200 218T480 179V300H0Z" />
+        <path fill="var(--front)" d="M0 219Q118 295 266 247T480 223V300H0Z" />
+      </svg>
+      <div class="sample panel">
+        <div class="flex items-center gap-2">
+          <ChevronDown size={18} />
+          Ideas
+          <div class="switch ml-auto flex">
+            <button data-mode="light" aria-label={en ? "Light" : "浅色"} aria-pressed="true">
+              <Sun size={17} />
+            </button>
+            <button data-mode="dark" aria-label={en ? "Dark" : "深色"} aria-pressed="false">
+              <Moon size={17} />
+            </button>
+          </div>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <PreviewSite site={siDribbble} />
+          <PreviewSite site={siSpotify} />
+        </div>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="copy">
+      <h2>{en ? "Local storage and backups" : "本地存储，支持导入和导出"}</h2>
+      <p>
+        {en
+          ? "Taby saves your collections in your browser by default. No account is required. Import or export your data anytime, or enable sync across devices."
+          : "无需注册账号，收藏默认保存在浏览器本地。你可以随时导出数据，也可以按需开启云端同步。"}
+      </p>
+      <a href={github}>
+        {en ? "View source on GitHub" : "在 GitHub 查看源码"}
+        <ArrowUpRight size={17} />
+      </a>
+    </div>
+    <div class="art local" aria-hidden="true">
+      <svg class="drawing" viewBox="0 0 480 300" fill="none">
+        <defs>
+          <linearGradient id="folder-front" x1="0" y1="0" x2=".25" y2="1">
+            <stop stop-color="#82d2ff" />
+            <stop offset="1" stop-color="#2681f9" />
+          </linearGradient>
+        </defs>
+        <ellipse cx="240" cy="150" rx="192" ry="91" transform="rotate(-12 240 150)"
+          stroke="#85b8ec" stroke-width="2" stroke-dasharray="4 7" />
+        <g class="raised">
+          <path fill="#2377e7" d="M145 125q0-16 16-16h43q6 0 11 6l11 12h94q15 0 15 15v92H145Z" />
+          <g transform="rotate(-12 221 141)">
+            <rect x="177" y="65" width="112" height="134" rx="10" fill="#c4e1ff" stroke="#99caff" />
+            <path d="M194 85h52m-52 13h65" stroke="white" stroke-width="5" stroke-linecap="round" />
+          </g>
+          <g transform="rotate(7 245 143)">
+            <path d="M189 192V62q0-11 11-11h79l30 30v111Z" fill="white" stroke="#b3d2f4" stroke-width="1.5" />
+            <path d="M279 51v20q0 10 10 10h20Z" fill="#d7eaff" />
+            <rect x="204" y="75" width="31" height="31" rx="8" fill="#e5f5ff" />
+            <Braces x={209} y={80} size={21} color="#2678e8" />
+            <text x="243" y="97" fill="#365b86" font-size="15" font-weight="700">JSON</text>
+            <path d="M207 119h82m-82 13h63" stroke="#d9e8fb" stroke-width="6" stroke-linecap="round" />
+          </g>
+          <path d="M134 164q-2-15 14-15h184q16 0 14 15l-11 72q-2 15-18 15H163q-16 0-18-15Z"
+            fill="url(#folder-front)" stroke="#caedff" stroke-width="2" />
+          <HardDrive x={218} y={178} size={44} color="white" stroke-width={1.7} />
+        </g>
+        {[
+          { site: siGithub, x: 84, y: 128, angle: -12 },
+          { site: siDribbble, x: 389, y: 66, angle: 12 },
+          { site: siSpotify, x: 403, y: 177, angle: -8 },
+        ].map(({site, x, y, angle}) => (
+          <g class="raised" transform={`translate(${x} ${y}) rotate(${angle})`}>
+            <rect x="-26" y="-26" width="52" height="52" rx="14" fill="white" />
+            <g transform="translate(-14 -14)"><Mark icon={site} size={28} /></g>
+          </g>
+        ))}
+      </svg>
+    </div>
+  </section>
+</div>
+<script>
+  const preview = document.querySelector<HTMLElement>(".themes")!
+  const themes = preview.querySelectorAll<HTMLButtonElement>(".switch button")
+  themes.forEach((button) => {
+    button.onclick = () => {
+      preview.dataset.tabyTheme = button.dataset.mode
+      themes.forEach((item) => item.setAttribute("aria-pressed", String(item === button)))
+    }
+  })
+</script>
+<style>
+  [data-taby-theme="light"] {
+    color-scheme: light;
+    --ink: #20324d;
+    --secondary: #5f728c;
+    --surface: #fff;
+    --subtle: #eff5fe;
+    --line: #dde8f7;
+    --accent: #156dde;
+  }
+  [data-taby-theme="dark"] {
+    color-scheme: dark;
+    --ink: #f1f6ff;
+    --secondary: #b5c6e0;
+    --surface: #202d49;
+    --subtle: #142139;
+    --line: #3b4a69;
+    --accent: #97c8ff;
+  }
+  .features {
+    max-width: 1040px;
+    display: grid;
+    gap: clamp(56px, 7vw, 88px);
+  }
+  section {
+    display: grid;
+    align-items: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9%;
+  }
+  section:nth-child(even) .art {
+    grid-area: 1 / 1;
+  }
+  h2 {
+    font-size: clamp(24px, 2.7vw, 32px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  p {
+    font-size: clamp(15px, 1.4vw, 18px);
+    color: var(--muted);
+    line-height: 1.8;
+    text-wrap: pretty;
+    margin-top: .85em;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 1.1em;
+    color: #1269ca;
+    font-weight: 600;
+  }
+  .guides {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 18px;
+    margin-top: 14px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .guides span {
+    flex-basis: 100%;
+    font-size: 14px;
+  }
+  .guides a {
+    min-height: 36px;
+    margin-top: 0;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: #a6cbf5;
+  }
+  .guides a:hover {
+    text-decoration-color: currentColor;
+  }
+  .art {
+    position: relative;
+    min-width: 0;
+    min-height: clamp(220px, 25vw, 300px);
+    border-radius: clamp(20px, 2.5vw, 28px);
+    display: grid;
+    place-items: center;
+    container-type: inline-size;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 40% 0, #f1faff, transparent 80%),
+      linear-gradient(130deg, #e1f2ff, #cddfff);
+  }
+  .finder {
+    padding-block: 24px;
+  }
+  .capture {
+    background: linear-gradient(145deg, #edf8ff, #d2eaff 56%, #dadeff);
+  }
+  .floating-tab {
+    animation: save-tab 6s ease-in-out infinite;
+  }
+  @keyframes save-tab {
+    0%, 45%, 100% { opacity: 1; transform: none; }
+    58%, 72% { opacity: 0; transform: translate(var(--offset), 146px) scale(.45); }
+    73% { opacity: 0; transform: translateY(-10px); }
+    82% { opacity: 1; transform: none; }
+  }
+  .capture::before, .finder::before, .sync::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(#6d9ddd55 1px, transparent 1.2px) center / 16px 16px;
+    mask-image: linear-gradient(135deg, black, transparent 50%, black);
+  }
+  .panel {
+    position: relative;
+    width: min(86%, 372px);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 0 0 4px #ffffff47, 0 16px 30px -10px #25569442, 0 3px 6px #1c539817;
+  }
+  .list {
+    padding: clamp(9px, 3cqw, 14px);
+  }
+  .query {
+    padding: 9px 12px;
+    border-radius: 11px;
+    border: 1px solid #87b8ff;
+    box-shadow: 0 0 0 3px #eaf3ff;
+    color: var(--accent);
+  }
+  .query span {
+    color: var(--ink);
+    border-right: 2px solid #328aff;
+    width: 3.3ch;
+    font: 500 17px/1.35 monospace;
+    overflow: hidden;
+    animation: type 5s steps(3) infinite;
+  }
+  .query kbd {
+    padding: 1px 6px;
+    font-weight: 500;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--secondary);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: #f8faff;
+  }
+  @keyframes type {
+    0% { width: 0; }
+    15%, 100% { width: 3.3ch; }
+  }
+  .results {
+    margin-top: 12px;
+    animation: show-results 5s ease-out infinite;
+  }
+  @keyframes show-results {
+    0%, 15%, 100% { opacity: .25; transform: translateY(4px); }
+    21%, 96% { opacity: 1; transform: none; }
+  }
+  .sync {
+    background: radial-gradient(ellipse at 50% 35%, #fff, transparent 67%),
+      linear-gradient(145deg, #e6f5ff, #d4e1ff);
+  }
+  .drawing {
+    position: relative;
+    width: 100%;
+  }
+  .raised {
+    filter: drop-shadow(0 3px 2px #29598614) drop-shadow(0 9px 8px #2e65af29);
+  }
+  .transfer {
+    stroke: #5a9ef2;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 4 9;
+    animation: travel 1.6s linear infinite;
+  }
+  @keyframes travel {
+    to { stroke-dashoffset: -39; }
+  }
+  .themes {
+    padding-block: clamp(66px, 16cqw, 76px) clamp(24px, 7cqw, 34px);
+    --far: #bddefb;
+    --near: #9dcafb;
+    --front: #83b8f6;
+    background: linear-gradient(#a4d9ff, #effaff 62%);
+  }
+  .themes[data-taby-theme="dark"] {
+    --far: #405694;
+    --near: #293970;
+    --front: #182955;
+    background: linear-gradient(#111e46, #7787dc);
+  }
+  .sky {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+  }
+  .sky > * {
+    transition: opacity .3s, fill .3s;
+  }
+  [data-taby-theme="light"] :is(.moon, .stars),
+  [data-taby-theme="dark"] :is(.sun, .clouds) {
+    opacity: 0;
+  }
+  .sample {
+    padding: clamp(10px, 3.5cqw, 16px);
+    font-size: 17px;
+    font-weight: 650;
+  }
+  .switch {
+    border-radius: 14px;
+    padding: 3px;
+    background: var(--subtle);
+  }
+  .switch button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    color: var(--secondary);
+  }
+  .switch button[aria-pressed="true"] {
+    background: var(--surface);
+    box-shadow: 0 2px 5px #133d7626;
+    color: var(--accent);
+  }
+  .local {
+    background: radial-gradient(ellipse at 50% 50%, #f8fdff, transparent 70%),
+      linear-gradient(135deg, #dcf7f9, #d4e8ff);
+  }
+  @container (max-width: 355px) {
+    .panel {
+      width: 91%;
+    }
+  }
+  @media (max-width: 760px) {
+    section {
+      grid-template-columns: 1fr;
+      gap: 22px;
+      margin-inline: auto;
+      width: min(100%, 480px);
+    }
+    section:nth-child(even) .art {
+      grid-area: auto;
+    }
+  }
+</style>

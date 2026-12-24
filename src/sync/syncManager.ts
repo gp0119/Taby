@@ -20,7 +20,10 @@ import {
   SyncTarget,
   SyncTargets,
 } from "@/sync/syncProvider.ts"
-import type { SyncProviderType } from "@/sync/syncProvider.ts"
+import type {
+  SyncProviderType,
+  SyncRemoteProvider,
+} from "@/sync/syncProvider.ts"
 import { getSyncStateItem, setSyncStateItem } from "@/sync/syncStateStorage.ts"
 import {
   getSyncBaseSnapshot,
@@ -39,6 +42,33 @@ import {
 
 const UPLOAD_LOCK_NAME = "taby-sync-upload"
 const REMOTE_CHECK_INTERVAL_MS = 1000 * 60 * 2 // 2 minutes
+
+async function getSyncedVersion(provider: SyncRemoteProvider) {
+  const [updatedAt, etag] = await Promise.all([
+    provider.getLastRemoteUpdatedAt(),
+    provider.getLastEtag(),
+  ])
+  return { updatedAt, etag }
+}
+
+async function getGistChanges(provider: SyncRemoteProvider, data: SyncData) {
+  const base = await getSyncBaseSnapshot(
+    provider.getTargetKey(),
+    await getSyncedVersion(provider),
+  )
+  return getChangedSyncTables(data, base)
+}
+
+async function saveUploadedSnapshot(
+  provider: SyncRemoteProvider,
+  data: SyncData,
+) {
+  await saveSyncBaseSnapshot(
+    provider.getTargetKey(),
+    data,
+    await getSyncedVersion(provider),
+  )
+}
 
 interface UploadOptions {
   silent?: boolean
@@ -331,7 +361,27 @@ class SyncManager {
         if (!target.canUpload) {
           throw new Error(`${target.type} backup is not configured.`)
         }
-        return await target.provider.uploadData(data)
+        const { provider } = target
+        if (target.type === "webdav") return provider.uploadData(data)
+
+        const changes =
+          target.canDownload && !target.targetChanged
+            ? await getGistChanges(provider, data)
+            : data
+        let targetId: string
+        try {
+          targetId = await provider.uploadData(changes, {
+            expectedFullData: data,
+          })
+        } catch (err) {
+          if (!(err instanceof SyncPartialPatchDivergedError)) throw err
+          // 备份单向跟随主服务。未上传的表与预期不符时，用完整快照修复一次。
+          targetId = await provider.uploadData(data)
+        }
+        if (Object.keys(changes).length) {
+          await saveUploadedSnapshot(provider, data)
+        }
+        return targetId
       }),
     )
     return settled.map((result, index) => {
@@ -433,18 +483,10 @@ class SyncManager {
 
       let uploadPayload: Partial<SyncData> = data
       if (canPatchDiff) {
-        const [lastUpdatedAt, lastEtag] = await Promise.all([
-          resolvedTargets.primary.provider.getLastRemoteUpdatedAt(),
-          resolvedTargets.primary.provider.getLastEtag(),
-        ])
-        const baseSnapshot = await getSyncBaseSnapshot(
-          resolvedTargets.primary.provider.getTargetKey(),
-          {
-            updatedAt: lastUpdatedAt || undefined,
-            etag: lastEtag || undefined,
-          },
+        const changedTables = await getGistChanges(
+          resolvedTargets.primary.provider,
+          data,
         )
-        const changedTables = getChangedSyncTables(data, baseSnapshot)
         if (Object.keys(changedTables).length === 0) {
           const backups =
             dirtyToken !== null && resolvedTargets.backups.length > 0
@@ -483,18 +525,7 @@ class SyncManager {
         }
         throw err
       }
-      const [uploadedUpdatedAt, uploadedEtag] = await Promise.all([
-        resolvedTargets.primary.provider.getLastRemoteUpdatedAt(),
-        resolvedTargets.primary.provider.getLastEtag(),
-      ])
-      await saveSyncBaseSnapshot(
-        resolvedTargets.primary.provider.getTargetKey(),
-        data,
-        {
-          updatedAt: uploadedUpdatedAt || undefined,
-          etag: uploadedEtag || undefined,
-        },
-      )
+      await saveUploadedSnapshot(resolvedTargets.primary.provider, data)
       await this.markRemoteChecked(resolvedTargets.primary.provider)
       if (dirtyToken !== null) {
         await clearDirtyIfUnchangedAsync(dirtyToken)

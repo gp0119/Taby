@@ -451,7 +451,18 @@ const createTarget = (
 
 const currentTargets = (): SyncTargets => ({
   primary: createTarget(formModel.value.syncType, hasPrimaryTargetChanged()),
-  backups: formModel.value.backupTypes.map((type) => createTarget(type)),
+  backups: formModel.value.backupTypes.map((type) => {
+    if (type === "webdav") return createTarget(type)
+    // 即使内容没变，新启用的备份或新凭据也要实际写入成功后才能保存配置。
+    const saved = getGistConfig(type)
+    const current = formModel.value.gist[type]
+    return createTarget(
+      type,
+      !getBackupProviderTypes().includes(type) ||
+        saved.gistId !== current.gistId ||
+        saved.accessToken !== current.accessToken,
+    )
+  }),
 })
 
 const primaryTarget = computed(() => createTarget(formModel.value.syncType))

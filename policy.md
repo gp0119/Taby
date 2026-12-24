@@ -1,56 +1,36 @@
 # Taby Privacy Policy
 
-## Introduction
+This policy covers the Taby extensions for Chrome and Microsoft Edge and the Taby web app. You can organize sites without a Taby account. Your collections are stored in your browser by default.
 
-Welcome to Taby ("we", "our", or "the Extension"). This privacy policy explains how we collect, use, and protect your information.
+## What Taby saves
 
-## Information Collection and Use
+- Taby stores spaces, collections, saved page titles and URLs, descriptions, tags and icons in a local database (IndexedDB). It also stores preferences and sync settings in browser storage.
+- The extension reads open tab titles, URLs and icons to display and manage tabs. If you choose to import bookmarks, the extension reads your bookmark folders and saves the entries you select.
+- When you configure sync, Taby saves provider settings and credentials, including access tokens or a WebDAV password, so it can reconnect. Where available, the extension also writes these values to [browser sync storage](https://developer.chrome.com/docs/extensions/reference/api/storage#property-sync). Depending on browser settings, your browser may sync them to other devices signed in to the same account.
 
-The types of information we collect include:
+## When Taby connects to other services
 
-1. **Tab Information**:
+**Sync and backups.** If you enable sync, Taby sends your saved data, including eligible site icons, to the GitHub Gist, Gitee or WebDAV location you configure. The primary service handles uploads and downloads. Additional backup destinations receive copies. The extension can upload pending changes in the background while the browser is running. Taby uses your credentials to authenticate with each configured provider. Testing a WebDAV connection also contacts that server and may create a folder and a temporary test file.
 
-   - Visited webpage URLs
-   - Page titles
-   - Website favicons
+**Site icons.** Even with sync off, loading an icon can contact the site that hosts it. Taby may also request an icon from Google’s favicon service using the site hostname, or send the icon URL to wsrv.nl for resizing. These services can receive your IP address with the request.
 
-2. **Stored Data**:
-   - The extension uses Chrome Storage API to save your settings and preferences locally
+Taby does not use third-party analytics or advertising trackers. Each external service handles requests and stored files under its own policies.
 
-## Data Usage
+## Extension permissions
 
-- All collected information is used and stored locally in your browser only
-- We do not transmit any data to external servers
-- Data is solely used to provide new tab functionality
+- `tabs`, `activeTab` and `tabGroups` support working with open pages and managing tab groups.
+- `contextMenus` lets you save the current page from its right-click menu.
+- `favicon` lets Taby look up site icons in the browser cache.
+- `storage` saves settings and sync state. `alarms` schedules background sync work.
+- The optional `bookmarks` permission lets you browse and import bookmark folders after you grant access.
+- Host access (`<all_urls>`) allows requests to sites such as icon hosts and the WebDAV server you specify, including self-hosted servers.
 
-## Permissions Explanation
+## Managing your data
 
-This extension requests the following permissions:
+Export the spaces you want to keep before clearing site data or removing the extension. Exported JSON files contain your saved sites. Keep them and your sync links private.
 
-- `favicon`: To fetch website icons
-- `storage`: To save user settings
-- `tabs`: To access tab information
-- `activeTab`: To access current active tab information
+To withdraw access, revoke the tokens or app passwords you issued to Taby with each provider. Clearing local data does not delete remote copies. Delete those files and any backups directly from each service you used.
 
-## Data Security
+## Updates and contact
 
-- All data is stored locally in your browser
-- We do not collect or transmit any personally identifiable information
-
-## Third-Party Services
-
-This extension does not use any third-party analytics services or tracking tools.
-
-## Updates to Privacy Policy
-
-We may update this privacy policy from time to time. Updated versions will be posted on this page.
-
-## Contact Us
-
-If you have any questions about this privacy policy, please contact us at:
-
-- Email: ganpeng0119@gmail.com
-
-## Consent
-
-By using this extension, you agree to the terms of this privacy policy.
+Changes to this policy will appear on this page. For questions, contact [ganpeng0119@gmail.com](mailto:ganpeng0119@gmail.com).
