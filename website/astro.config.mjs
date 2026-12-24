@@ -2,7 +2,7 @@ import { defineConfig } from "astro/config"
 import tailwindcss from "@tailwindcss/vite"
 
 export default defineConfig({
-  site: process.env.PAGES_ORIGIN || "https://gp0119.github.io",
+  site: "https://gettaby.noters.cn",
   base: process.env.PAGES_BASE_PATH || "/",
   trailingSlash: "always",
   vite: {

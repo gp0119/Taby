@@ -47,7 +47,6 @@ jobs:
         working-directory: website
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
         run: |
           pnpm install --frozen-lockfile
           pnpm build
