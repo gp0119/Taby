@@ -14,10 +14,11 @@ interface Props {
 }
 const { title, description, en = false, doc = false } = Astro.props
 const home = base + (en ? "en/" : "")
-const canonical = new URL(Astro.url.pathname, Astro.site)
-const share = new URL(base + (en ? "share-en.png" : "share.png"), Astro.site)
-const zhHome = new URL(base, Astro.site)
-const enHome = new URL(base + "en/", Astro.site)
+// GitHub Pages serves the same routes under /Taby/, while the official site uses /.
+const canonical = new URL(Astro.url.pathname.slice(base.length), Astro.site)
+const share = new URL(en ? "/share-en.png" : "/share.png", Astro.site)
+const zhHome = new URL("/", Astro.site)
+const enHome = new URL("/en/", Astro.site)
 ---
 
 <!doctype html>
@@ -28,7 +29,7 @@ const enHome = new URL(base + "en/", Astro.site)
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="sitemap" type="application/xml" href={base + "sitemap.xml"} />
+    <link rel="sitemap" type="application/xml" href={new URL("/sitemap.xml", Astro.site)} />
     {!doc && (
       <>
         <link rel="alternate" hreflang="zh-CN" href={zhHome} />

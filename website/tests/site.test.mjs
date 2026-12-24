@@ -6,7 +6,7 @@ const guides = ["gist/", "gitee/", "webdav/"]
 const pages = ["", "en/", ...guides, "policy/", "CHANGELOG/", "SYNC/", "README/"]
 const read = (page) => readFileSync(`dist/${page}index.html`, "utf8")
 const base = (process.env.PAGES_BASE_PATH || "").replace(/\/$/, "") + "/"
-const origin = process.env.PAGES_ORIGIN || "https://gp0119.github.io"
+const site = "https://gettaby.noters.cn/"
 const edge = "https://microsoftedge.microsoft.com/addons/detail/lamdlnbjndcnmieiclablloigjidalbn"
 
 test("built links, stylesheets and screenshots resolve within the deployment path", () => {
@@ -56,14 +56,16 @@ test("sync diagrams are static, labeled and independent of external fonts", () =
 
 test("sitemap, metadata and footer links match the published pages", () => {
   const sitemap = readFileSync("dist/sitemap.xml", "utf8")
+  assert.equal(sitemap.match(/<loc>/g)?.length, pages.length)
   for (const page of pages) {
     const html = read(page)
-    const url = origin + base + page
+    const url = site + page
     assert.ok(sitemap.includes(`<loc>${url}</loc>`))
+    assert.ok(html.includes(`rel="sitemap" type="application/xml" href="${site}sitemap.xml"`))
     assert.ok(html.includes(`rel="canonical" href="${url}"`))
     assert.ok(html.includes(`property="og:url" content="${url}"`))
     const image = ["en/", "policy/"].includes(page) ? "share-en.png" : "share.png"
-    assert.ok(html.includes(`property="og:image" content="${origin}${base}${image}"`))
+    assert.ok(html.includes(`property="og:image" content="${site}${image}"`))
     const png = readFileSync("dist/" + image)
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630])
     const footer = html.split("<footer>")[1].split("</footer>")[0]
@@ -82,8 +84,9 @@ test("both homepages include the collection illustration and working product lin
     const html = read(page)
     assert.ok(html.includes(`<html lang="${lang}">`))
     assert.ok(html.includes(`href="${base}${page ? "" : "en/"}"`))
-    assert.ok(html.includes(`hreflang="en" href="${origin}${base}en/"`))
-    assert.ok(html.includes(`hreflang="zh-CN" href="${origin}${base}"`))
+    assert.ok(html.includes(`hreflang="en" href="${site}en/"`))
+    assert.ok(html.includes(`hreflang="zh-CN" href="${site}"`))
+    assert.ok(html.includes(`hreflang="x-default" href="${site}"`))
     assert.equal(html.split("<footer>")[0].split(`href="${edge}"`).length - 1, 2)
     assert.equal(html.match(/<summary\b/g)?.length, 7)
     assert.ok(html.includes(page ? "Save a window of tabs" : "把打开的标签页整理起来"))
